@@ -2170,9 +2170,14 @@ class Vendor extends CI_Controller
 
         $sql = "
             SELECT * FROM vendor_pur_inward_info
-            WHERE vendor_pur_inward_id = ? AND status = 'Active'
+            WHERE vendor_pur_inward_id = ? 
+            AND ( status != 'Delete' or  status != 'Deleted')
         ";
         $data['header'] = $this->db->query($sql, [$vendor_pur_inward_id])->row_array();
+
+        if (empty($data['header'])) {
+            show_404();
+        }
 
         $sql = "
            SELECT
@@ -2239,7 +2244,7 @@ class Vendor extends CI_Controller
                 AND po.vendor_po_id = ?
             ORDER BY d.vendor_po_item_id;
         ";
-        $data['items'] = $this->db->query($sql, [$vendor_pur_inward_id, $data['header']['vendor_po_id']])->result_array();
+        $data['items'] = $this->db->query($sql, [$vendor_pur_inward_id, $data['header']['vendor_po_id'] ?? 0])->result_array();
 
         $sql = "
             SELECT
