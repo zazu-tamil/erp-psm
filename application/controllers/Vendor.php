@@ -6512,6 +6512,11 @@ class Vendor extends CI_Controller
                 }
             }
 
+            $payment_no = trim((string) $this->input->post('payment_no'));
+            if ($payment_no !== '' && ctype_digit($payment_no)) {
+                $payment_no = str_pad($payment_no, 4, '0', STR_PAD_LEFT);
+            }
+
             $upd = array(
                 'ac_type_opt' => $ac_type_opt,
                 'bank_id' => $bank_id,
@@ -6532,6 +6537,9 @@ class Vendor extends CI_Controller
                 'updated_by' => $this->session->userdata(SESS_HD . 'user_id'),
                 'updated_date' => date('Y-m-d H:i:s')
             );
+            if ($payment_no !== '') {
+                $upd['payment_no'] = $payment_no;
+            }
 
             $this->db->where('adv_payment_id', $this->input->post('adv_payment_id'));
             $this->db->update('vendor_advance_payment_info', $upd);
@@ -6540,8 +6548,12 @@ class Vendor extends CI_Controller
         }
 
         if ($this->input->post('mode') == 'Delete') {
-            $id = $this->input->post('del_id');
-            $this->db->where('adv_payment_id', $id)->update('vendor_advance_payment_info', ['status' => 'Delete']);
+            $id = (int) $this->input->post('del_id');
+            $this->db->where('adv_payment_id', $id)->update('vendor_advance_payment_info', [
+                'status' => 'Delete',
+                'updated_by' => $this->session->userdata(SESS_HD . 'user_id'),
+                'updated_date' => date('Y-m-d H:i:s')
+            ]);
             echo json_encode(['status' => true]);
             exit;
         }

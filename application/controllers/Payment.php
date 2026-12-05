@@ -2370,6 +2370,11 @@ class Payment extends CI_Controller
                 }
             }
 
+            $receipt_no = trim((string) $this->input->post('receipt_no'));
+            if ($receipt_no !== '' && ctype_digit($receipt_no)) {
+                $receipt_no = str_pad($receipt_no, 4, '0', STR_PAD_LEFT);
+            }
+
             $upd = array(
                 'ac_type_opt' => $ac_type_opt,
                 'bank_id' => $bank_id,
@@ -2390,6 +2395,9 @@ class Payment extends CI_Controller
                 'updated_by' => $this->session->userdata(SESS_HD . 'user_id'),
                 'updated_date' => date('Y-m-d H:i:s')
             );
+            if ($receipt_no !== '') {
+                $upd['receipt_no'] = $receipt_no;
+            }
 
             $this->db->where('adv_payment_id', $this->input->post('adv_payment_id'));
             $this->db->update('customer_advance_payment_info', $upd);
@@ -2398,8 +2406,12 @@ class Payment extends CI_Controller
         }
 
         if ($this->input->post('mode') == 'Delete') {
-            $id = $this->input->post('del_id');
-            $this->db->where('adv_payment_id', $id)->update('customer_advance_payment_info', ['status' => 'Delete']);
+            $id = (int) $this->input->post('del_id');
+            $this->db->where('adv_payment_id', $id)->update('customer_advance_payment_info', [
+                'status' => 'Delete',
+                'updated_by' => $this->session->userdata(SESS_HD . 'user_id'),
+                'updated_date' => date('Y-m-d H:i:s')
+            ]);
             echo json_encode(['status' => true]);
             exit;
         }

@@ -4,8 +4,6 @@
 <!-- Toastr -->
 <link rel="stylesheet" href="<?php echo base_url() ?>asset/bower_components/toastr/toastr.min.css">
 <script src="<?php echo base_url() ?>asset/bower_components/toastr/toastr.min.js"></script>
-<!-- SweetAlert -->
-<script src="<?php echo base_url() ?>asset/plugins/sweetalert/sweetalert.min.js"></script>
 
 <style>
     /* Hide already selected options in Select2 dropdown results */
@@ -248,6 +246,8 @@
             $('#frmAdd')[0].reset();
             $('#mode').val('Add');
             $('#adv_payment_id').val('');
+            $('#payment_no').val('');
+            $('#payment_no_div').hide();
             window.isEditing = false;
             window.editVendor = null;
             window.editPo = null;
@@ -271,6 +271,8 @@
         $('.edit_record').on('click', function() {
             $('#mode').val('Edit');
             $('#adv_payment_id').val($(this).data('id'));
+            $('#payment_no').val($(this).data('payment-no') || '');
+            $('#payment_no_div').show();
             
             var tender = $(this).data('tender');
             var vendor = $(this).data('vendor');
@@ -334,6 +336,8 @@
             $('#frmAdd')[0].reset();
             $('#mode').val('Add');
             $('#adv_payment_id').val('');
+            $('#payment_no').val('');
+            $('#payment_no_div').hide();
             $('#vendor_id').html(allVendorsHtml);
             $('#addModal .select2').val('').trigger('change.select2');
             $('#invoice_ids').html('').val(null).trigger('change');
@@ -349,31 +353,28 @@
             window.editInvoices = null;
         });
 
-        $('.del_record').on('click', function() {
+        // Delete confirmation (soft delete)
+        $(document).on('click', '.del_record', function() {
+            if (!confirm("Are you sure you want to delete this Vendor Advance Payment?")) return;
             var id = $(this).val();
-            swal({
-                title: "Are you sure?",
-                text: "You want to delete this record?",
-                icon: "warning",
-                buttons: true,
-                dangerMode: true,
-            })
-            .then((willDelete) => {
-                if (willDelete) {
-                    $.ajax({
-                        url: '<?php echo site_url("vendor/vendor_adv_payment_list"); ?>',
-                        type: 'POST',
-                        data: {mode: 'Delete', del_id: id},
-                        dataType: 'json',
-                        success: function(response) {
-                            if (response.status) {
-                                swal("Deleted!", "Record has been deleted.", "success")
-                                .then(() => {
-                                    location.reload();
-                                });
-                            }
-                        }
-                    });
+            $.ajax({
+                url: '<?php echo site_url("vendor-adv-payment"); ?>',
+                type: 'POST',
+                data: {
+                    mode: 'Delete',
+                    del_id: id
+                },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && response.status) {
+                        alert("Vendor Advance Payment deleted successfully.");
+                        location.reload();
+                    } else {
+                        alert("Error deleting record.");
+                    }
+                },
+                error: function() {
+                    alert("Error deleting record.");
                 }
             });
         });

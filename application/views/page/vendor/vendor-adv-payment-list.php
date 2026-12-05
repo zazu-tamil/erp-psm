@@ -29,6 +29,10 @@
                         <input type="hidden" name="adv_payment_id" id="adv_payment_id" value="">
                         
                         <div class="row">
+                            <div class="form-group col-md-12" id="payment_no_div" style="display:none;">
+                                <label for="payment_no">Voucher No</label>
+                                <input type="text" name="payment_no" id="payment_no" class="form-control" placeholder="Voucher No">
+                            </div>
                             <div class="form-group col-md-6">
                                 <label>Tender Enquiry ID</label>
                                 <?php echo form_dropdown('tender_enquiry_id', $tender_enquiry_opt, '', 'id="tender_enquiry_id" class="form-control select2" style="width:100%" required'); ?>
@@ -262,6 +266,7 @@
                                 <td class="text-center">
                                      <button class="btn btn-primary btn-xs edit_record" 
                                              data-id="<?php echo $row['adv_payment_id']; ?>"
+                                             data-payment-no="<?php echo htmlspecialchars($row['payment_no'] ?? ''); ?>"
                                              data-tender="<?php echo $row['tender_enquiry_id']; ?>"
                                              data-vendor="<?php echo $row['vendor_id']; ?>"
                                              data-po="<?php echo $row['vendor_po_id']; ?>"

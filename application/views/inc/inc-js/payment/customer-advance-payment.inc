@@ -4,8 +4,6 @@
 <!-- Toastr -->
 <link rel="stylesheet" href="<?php echo base_url() ?>asset/bower_components/toastr/toastr.min.css">
 <script src="<?php echo base_url() ?>asset/bower_components/toastr/toastr.min.js"></script>
-<!-- SweetAlert -->
-<script src="<?php echo base_url() ?>asset/plugins/sweetalert/sweetalert.min.js"></script>
 
 <style>
     .select2-results__option[aria-selected="true"] {
@@ -232,6 +230,8 @@
 
             $('#mode').val('Add');
             $('#adv_payment_id').val('');
+            $('#receipt_no').val('');
+            $('#receipt_no_div').hide();
             $('#addModalLabel').text('Add Customer Advance Payment');
             $('#frmAdd')[0].reset();
 
@@ -258,6 +258,7 @@
             window.isEditing = true;
 
             var id = $(this).data('id');
+            var receipt_no = $(this).data('receipt-no') || '';
             var tender_id = $(this).data('tender');
             var customer_id = $(this).data('customer');
             var po_id = $(this).data('po');
@@ -276,6 +277,8 @@
 
             $('#mode').val('Edit');
             $('#adv_payment_id').val(id);
+            $('#receipt_no').val(receipt_no);
+            $('#receipt_no_div').show();
             $('#addModalLabel').text('Edit Customer Advance Payment');
 
             window.editCustomer = customer_id;
@@ -345,6 +348,8 @@
             $('#frmAdd')[0].reset();
             $('#mode').val('Add');
             $('#adv_payment_id').val('');
+            $('#receipt_no').val('');
+            $('#receipt_no_div').hide();
             $('#customer_id').html(allCustomersHtml);
             $('#addModal .select2').val('').trigger('change.select2');
             $('#invoice_ids').html('').val([]).trigger('change.select2');
@@ -353,34 +358,28 @@
             $('#cheque_fields_div').hide();
         });
 
-        // Delete confirmation
+        // Delete confirmation (soft delete)
         $(document).on('click', '.del_record', function() {
+            if (!confirm("Are you sure you want to delete this Customer Advance Payment?")) return;
             var del_id = $(this).val();
-            swal({
-                title: "Are you sure?",
-                text: "Do you really want to delete this Customer Advance Payment?",
-                icon: "warning",
-                buttons: true,
-                dangerMode: true,
-            }).then(function(willDelete) {
-                if (willDelete) {
-                    $.ajax({
-                        url: '<?php echo site_url("customer-adv-payment"); ?>',
-                        type: 'POST',
-                        data: {
-                            mode: 'Delete',
-                            del_id: del_id
-                        },
-                        dataType: 'json',
-                        success: function(res) {
-                            if (res.status) {
-                                swal("Deleted!", "Customer Advance Payment has been deleted.", "success")
-                                .then(function() {
-                                    location.reload();
-                                });
-                            }
-                        }
-                    });
+            $.ajax({
+                url: '<?php echo site_url("customer-adv-payment"); ?>',
+                type: 'POST',
+                data: {
+                    mode: 'Delete',
+                    del_id: del_id
+                },
+                dataType: 'json',
+                success: function(res) {
+                    if (res && res.status) {
+                        alert("Customer Advance Payment deleted successfully.");
+                        location.reload();
+                    } else {
+                        alert("Error deleting record.");
+                    }
+                },
+                error: function() {
+                    alert("Error deleting record.");
                 }
             });
         });
