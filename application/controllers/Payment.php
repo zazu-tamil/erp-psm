@@ -514,10 +514,47 @@ class Payment extends CI_Controller
     }
 
 
+    private function _customer_invoice_advance_join($customer_id)
+    {
+        if (!$this->db->table_exists('customer_advance_payment_info')) {
+            return '';
+        }
+        $cid = (int) $customer_id;
+        return "
+            LEFT JOIN (
+                SELECT 
+                    tei.tender_enq_invoice_id,
+                    SUM(
+                        CASE
+                            WHEN cap.invoice_ids IS NOT NULL AND TRIM(cap.invoice_ids) != '' THEN
+                                cap.adv_payment_amt / GREATEST(1, (LENGTH(REPLACE(cap.invoice_ids, ' ', '')) - LENGTH(REPLACE(REPLACE(cap.invoice_ids, ' ', ''), ',', '')) + 1))
+                            ELSE
+                                cap.adv_payment_amt / GREATEST(1, (LENGTH(REPLACE(cap.invoice_no, ' ', '')) - LENGTH(REPLACE(REPLACE(cap.invoice_no, ' ', ''), ',', '')) + 1))
+                        END
+                    ) AS adv_paid
+                FROM customer_advance_payment_info cap
+                JOIN tender_enq_invoice_info tei
+                    ON tei.status = 'Active'
+                    AND tei.customer_id = {$cid}
+                    AND (
+                        (cap.invoice_ids IS NOT NULL AND TRIM(cap.invoice_ids) != '' AND FIND_IN_SET(tei.tender_enq_invoice_id, REPLACE(cap.invoice_ids, ' ', '')) > 0)
+                        OR ((cap.invoice_ids IS NULL OR TRIM(cap.invoice_ids) = '') AND cap.invoice_no IS NOT NULL AND TRIM(cap.invoice_no) != '' AND FIND_IN_SET(TRIM(tei.invoice_no), REPLACE(cap.invoice_no, ' ', '')) > 0)
+                    )
+                WHERE cap.status = 'Active'
+                  AND cap.customer_id = {$cid}
+                GROUP BY tei.tender_enq_invoice_id
+            ) AS adv ON adv.tender_enq_invoice_id = f.tender_enq_invoice_id AND f.bill_type = 'Invoice'
+        ";
+    }
+
     public function get_customer_invoice_list_ajax()
     {
 
         $customer_id = $this->input->post('customer_id');
+        $has_adv = $this->db->table_exists('customer_advance_payment_info');
+        $adv_join = $this->_customer_invoice_advance_join($customer_id);
+        $adv_col = $has_adv ? "IFNULL(adv.adv_paid, 0)" : "0";
+
         $sql = "
             SELECT 
                 f.tender_enq_invoice_id,
@@ -528,10 +565,10 @@ class Payment extends CI_Controller
                 f.total_amount,
                 f.customer_name,
                 f.bill_type,
-                IFNULL(SUM(c.inv_amount), 0) AS paid,
-                (f.total_amount - IFNULL(SUM(c.inv_amount), 0)) AS balance_amount,
+                (IFNULL(SUM(c.inv_amount), 0) + {$adv_col}) AS paid,
+                (f.total_amount - IFNULL(SUM(c.inv_amount), 0) - {$adv_col}) AS balance_amount,
                 CASE 
-                    WHEN f.total_amount = IFNULL(SUM(c.inv_amount), 0) THEN 'Paid'
+                    WHEN f.total_amount <= (IFNULL(SUM(c.inv_amount), 0) + {$adv_col}) THEN 'Paid'
                     ELSE 'Unpaid'
                 END AS payment_status
             FROM (
@@ -572,6 +609,7 @@ class Payment extends CI_Controller
                 ON f.tender_enq_invoice_id = c.tender_enq_invoice_id 
                 AND c.bill_type = f.bill_type
                 AND c.status = 'Active'
+            {$adv_join}
             GROUP BY 
                 f.tender_enq_invoice_id,
                 f.tender_enquiry_id,
@@ -579,8 +617,8 @@ class Payment extends CI_Controller
                 f.invoice_no,
                 f.customer_name,
                 f.bill_type,
-                f.total_amount
-            HAVING (f.total_amount - IFNULL(SUM(c.inv_amount), 0)) > 0
+                f.total_amount" . ($has_adv ? ", adv.adv_paid" : "") . "
+            HAVING (f.total_amount - IFNULL(SUM(c.inv_amount), 0) - {$adv_col}) > 0
             ORDER BY f.invoice_date ASC, f.tender_enq_invoice_id DESC
         ";
 
@@ -594,6 +632,9 @@ class Payment extends CI_Controller
     {
         $tender_receipt_id = $this->input->post('tender_receipt_id');
         $customer_id = $this->input->post('customer_id');
+        $has_adv = $this->db->table_exists('customer_advance_payment_info');
+        $adv_join = $this->_customer_invoice_advance_join($customer_id);
+        $adv_col = $has_adv ? "IFNULL(adv.adv_paid, 0)" : "0";
 
         $sql = "
             SELECT
@@ -607,9 +648,9 @@ class Payment extends CI_Controller
                 DATE_FORMAT(f.invoice_date, '%d-%m-%Y') AS invoice_date,
                 f.total_amount,
                 f.bill_type,
-                IFNULL(SUM(b.inv_amount), 0) AS paid_amount,
+                (IFNULL(SUM(b.inv_amount), 0) + {$adv_col}) AS paid_amount,
                 MAX(IFNULL(br.inv_amount, 0)) AS current_paid_amount,
-                (f.total_amount - IFNULL(SUM(b.inv_amount), 0)) AS balance
+                (f.total_amount - IFNULL(SUM(b.inv_amount), 0) - {$adv_col}) AS balance
             FROM (
                 -- Invoice
                 SELECT
@@ -646,6 +687,7 @@ class Payment extends CI_Controller
                 AND br.bill_type = f.bill_type
                 AND br.tender_receipt_id = ?
                 AND br.status = 'Active'
+            {$adv_join}
             GROUP BY
                 f.tender_enq_invoice_id,
                 f.tender_enquiry_id,
@@ -653,7 +695,7 @@ class Payment extends CI_Controller
                 f.invoice_no,
                 f.invoice_date,
                 f.total_amount,
-                f.bill_type
+                f.bill_type" . ($has_adv ? ", adv.adv_paid" : "") . "
             HAVING balance > 0 OR MAX(br.tender_receipt_id) = ?
             ORDER BY f.invoice_date ASC, f.tender_enq_invoice_id DESC;
         ";
@@ -1356,10 +1398,73 @@ class Payment extends CI_Controller
         echo json_encode($query->result_array());
     }
 
+    private function _vendor_bill_advance_join($vendor_id)
+    {
+        if (!$this->db->table_exists('vendor_advance_payment_info')) {
+            return '';
+        }
+        $vid = (int) $vendor_id;
+        return "
+            LEFT JOIN (
+                SELECT 
+                    bill_id,
+                    bill_type,
+                    SUM(adv_amount) AS adv_paid
+                FROM (
+                    SELECT 
+                        vpi.vendor_purchase_invoice_id AS bill_id,
+                        'Purchase Invoice' AS bill_type,
+                        CASE
+                            WHEN vap.invoice_ids IS NOT NULL AND TRIM(vap.invoice_ids) != '' THEN
+                                vap.adv_payment_amt / GREATEST(1, (LENGTH(REPLACE(vap.invoice_ids, ' ', '')) - LENGTH(REPLACE(REPLACE(vap.invoice_ids, ' ', ''), ',', '')) + 1))
+                            ELSE
+                                vap.adv_payment_amt / GREATEST(1, (LENGTH(REPLACE(vap.invoice_no, ' ', '')) - LENGTH(REPLACE(REPLACE(vap.invoice_no, ' ', ''), ',', '')) + 1))
+                        END AS adv_amount
+                    FROM vendor_advance_payment_info vap
+                    JOIN vendor_purchase_invoice_info vpi
+                        ON vpi.status = 'Active'
+                        AND vpi.vendor_id = {$vid}
+                        AND (
+                            (vap.invoice_ids IS NOT NULL AND TRIM(vap.invoice_ids) != '' AND FIND_IN_SET(vpi.vendor_purchase_invoice_id, REPLACE(vap.invoice_ids, ' ', '')) > 0)
+                            OR ((vap.invoice_ids IS NULL OR TRIM(vap.invoice_ids) = '') AND vap.invoice_no IS NOT NULL AND TRIM(vap.invoice_no) != '' AND FIND_IN_SET(TRIM(vpi.invoice_no), REPLACE(vap.invoice_no, ' ', '')) > 0)
+                        )
+                    WHERE vap.status = 'Active'
+                      AND vap.vendor_id = {$vid}
+
+                    UNION ALL
+
+                    SELECT 
+                        vpmi.vendor_purchase_multiple_invoice_id AS bill_id,
+                        'Multiple Purchase Invoice' AS bill_type,
+                        CASE
+                            WHEN vap.invoice_ids IS NOT NULL AND TRIM(vap.invoice_ids) != '' THEN
+                                vap.adv_payment_amt / GREATEST(1, (LENGTH(REPLACE(vap.invoice_ids, ' ', '')) - LENGTH(REPLACE(REPLACE(vap.invoice_ids, ' ', ''), ',', '')) + 1))
+                            ELSE
+                                vap.adv_payment_amt / GREATEST(1, (LENGTH(REPLACE(vap.invoice_no, ' ', '')) - LENGTH(REPLACE(REPLACE(vap.invoice_no, ' ', ''), ',', '')) + 1))
+                        END AS adv_amount
+                    FROM vendor_advance_payment_info vap
+                    JOIN vendor_purchase_multiple_invoice_info vpmi
+                        ON vpmi.status = 'Active'
+                        AND vpmi.vendor_id = {$vid}
+                        AND (
+                            (vap.invoice_ids IS NOT NULL AND TRIM(vap.invoice_ids) != '' AND FIND_IN_SET(vpmi.vendor_purchase_multiple_invoice_id, REPLACE(vap.invoice_ids, ' ', '')) > 0)
+                            OR ((vap.invoice_ids IS NULL OR TRIM(vap.invoice_ids) = '') AND vap.invoice_no IS NOT NULL AND TRIM(vap.invoice_no) != '' AND FIND_IN_SET(TRIM(vpmi.invoice_no), REPLACE(vap.invoice_no, ' ', '')) > 0)
+                        )
+                    WHERE vap.status = 'Active'
+                      AND vap.vendor_id = {$vid}
+                ) AS adv_combined
+                GROUP BY bill_id, bill_type
+            ) AS adv ON adv.bill_id = f.bill_id AND adv.bill_type = f.bill_type
+        ";
+    }
+
     public function get_vendor_payment_blil_list()
     {
 
-        $vendor_id = $this->input->post('vendor_id');
+        $vendor_id = (int) $this->input->post('vendor_id');
+        $has_adv = $this->db->table_exists('vendor_advance_payment_info');
+        $adv_join = $this->_vendor_bill_advance_join($vendor_id);
+        $adv_col = $has_adv ? "IFNULL(adv.adv_paid, 0)" : "0";
 
         $sql = "
             SELECT 
@@ -1371,11 +1476,11 @@ class Payment extends CI_Controller
                 f.bill_type,
                 f.total_amount, 
 
-                IFNULL(SUM(vrb.bill_amount), 0) AS paid_amount, 
-                (f.total_amount - IFNULL(SUM(vrb.bill_amount), 0)) AS balance_amount, 
+                (IFNULL(SUM(vrb.bill_amount), 0) + {$adv_col}) AS paid_amount, 
+                (f.total_amount - IFNULL(SUM(vrb.bill_amount), 0) - {$adv_col}) AS balance_amount, 
 
                 CASE 
-                    WHEN (f.total_amount - IFNULL(SUM(vrb.bill_amount), 0)) = 0 THEN 'Paid'
+                    WHEN (f.total_amount - IFNULL(SUM(vrb.bill_amount), 0) - {$adv_col}) <= 0 THEN 'Paid'
                     ELSE 'Unpaid'
                 END AS payment_status
 
@@ -1487,6 +1592,7 @@ class Payment extends CI_Controller
                 ON vrb.bill_id = f.bill_id 
                 AND vrb.bill_type = f.bill_type
                 AND vrb.status = 'Active'
+            {$adv_join}
 
             GROUP BY 
                 f.bill_id,
@@ -1494,8 +1600,8 @@ class Payment extends CI_Controller
                 f.invoice_no,
                 f.vendor_name,
                 f.bill_type,
-                f.total_amount
- 				HAVING (f.total_amount - IFNULL(SUM(vrb.bill_amount), 0)) > 0
+                f.total_amount" . ($has_adv ? ", adv.adv_paid" : "") . "
+ 				HAVING (f.total_amount - IFNULL(SUM(vrb.bill_amount), 0) - {$adv_col}) > 0
             ORDER BY f.invoice_date ASC, f.bill_id DESC;
         ";
 
@@ -1505,8 +1611,11 @@ class Payment extends CI_Controller
     public function load_vendor_payment_bill_edit_list_ajax()
     {
 
-        $vendor_id = $this->input->post('vendor_id');
-        $vendor_payment_id = $this->input->post('vendor_payment_id');
+        $vendor_id = (int) $this->input->post('vendor_id');
+        $vendor_payment_id = (int) $this->input->post('vendor_payment_id');
+        $has_adv = $this->db->table_exists('vendor_advance_payment_info');
+        $adv_join = $this->_vendor_bill_advance_join($vendor_id);
+        $adv_col = $has_adv ? "IFNULL(adv.adv_paid, 0)" : "0";
 
         $sql = "
             SELECT 
@@ -1517,9 +1626,9 @@ class Payment extends CI_Controller
                 f.vendor_name,
                 f.bill_type,
                 f.total_amount,  
-                IFNULL(SUM(vrb_total.bill_amount), 0) AS paid_amount, 
+                (IFNULL(SUM(vrb_total.bill_amount), 0) + {$adv_col}) AS paid_amount, 
                 MAX(vrb_current.bill_amount) AS current_paid_amount, 
-                (f.total_amount - IFNULL(SUM(vrb_total.bill_amount), 0)) AS balance_amount,  
+                (f.total_amount - IFNULL(SUM(vrb_total.bill_amount), 0) - {$adv_col}) AS balance_amount,  
                 MAX(vrb_current.vendor_payment_bill_id) AS vendor_payment_bill_id
                 
             FROM (
@@ -1634,6 +1743,7 @@ class Payment extends CI_Controller
                 AND vrb_current.bill_type = f.bill_type
                 AND vrb_current.status = 'Active'
                 AND vrb_current.vendor_payment_id = $vendor_payment_id
+            {$adv_join}
 
             GROUP BY 
                 f.bill_id,
@@ -1641,10 +1751,10 @@ class Payment extends CI_Controller
                 f.invoice_no,
                 f.vendor_name,
                 f.bill_type,
-                f.total_amount
+                f.total_amount" . ($has_adv ? ", adv.adv_paid" : "") . "
                 
 				HAVING 
-				    (f.total_amount - IFNULL(SUM(vrb_total.bill_amount), 0)) > 0 
+				    (f.total_amount - IFNULL(SUM(vrb_total.bill_amount), 0) - {$adv_col}) > 0 
 				    OR MAX(vrb_current.vendor_payment_bill_id) IS NOT NULL 
             ORDER BY f.invoice_date ASC, f.bill_id DESC
             ";
@@ -1672,12 +1782,14 @@ class Payment extends CI_Controller
         $date_filter_bills = "";
         $date_filter_paid = "";
         $date_filter_adv = "";
+        $date_filter_note = "";
 
         if (!empty($payment_date)) {
             $esc_date = $this->db->escape_str($payment_date);
             $date_filter_bills = " AND invoice_date <= '$esc_date'";
             $date_filter_paid = " AND payment_date <= '$esc_date'";
             $date_filter_adv = " AND adv_payment_date <= '$esc_date'";
+            $date_filter_note = " AND note_date <= '$esc_date'";
         }
 
         // 1. Opening Balance
@@ -1692,12 +1804,26 @@ class Payment extends CI_Controller
         // CR = we owe vendor (positive balance), DR = vendor owes us
         $signed_opening = ($opening_type === 'CR') ? $opening_amount : -$opening_amount;
 
-        // 2. Total Bills (all purchase types)
+        // 2. Total Bills (all purchase types + supplier credit notes)
+        $has_notes = $this->db->table_exists('credit_debit_note_info');
+        $note_credit_union = $has_notes ? "
+                UNION ALL
+
+                SELECT total_amount
+                FROM credit_debit_note_info
+                WHERE status != 'Delete' AND party_type = 'Supplier' AND note_type = 'Credit' AND supplier_id = '$esc_vendor' {$date_filter_note}" : "";
+
         $bill_sql = "
             SELECT IFNULL(SUM(total_amount), 0) AS total_bills
             FROM (
                 SELECT COALESCE(total_amount_inc_addl, total_amount) AS total_amount
                 FROM vendor_purchase_invoice_info
+                WHERE status = 'Active' AND vendor_id = '$esc_vendor' {$date_filter_bills}
+
+                UNION ALL
+
+                SELECT COALESCE(total_amount_inc_addl, total_amount) AS total_amount
+                FROM vendor_purchase_multiple_invoice_info
                 WHERE status = 'Active' AND vendor_id = '$esc_vendor' {$date_filter_bills}
 
                 UNION ALL
@@ -1714,20 +1840,29 @@ class Payment extends CI_Controller
 
                 UNION ALL
 
-                SELECT (bill_amount + vat_amt) AS total_amount
+                SELECT customs_payable AS total_amount
                 FROM customs_bill_info
                 WHERE status = 'Active' AND ac_type_opt = 'Accountable' AND vendor_id = '$esc_vendor' {$date_filter_bills}
+                {$note_credit_union}
             ) AS bills
         ";
         $bill_row = $this->db->query($bill_sql)->row_array();
         $total_bills = (float) ($bill_row['total_bills'] ?? 0);
 
-        // 3. Total Bill Payments (vendor_payment_info)
+        // 3. Total Bill Payments (vendor_payment_info) + Supplier Debit Notes
         $paid_sql = "SELECT IFNULL(SUM(amount), 0) AS total_paid
                         FROM vendor_payment_info
                         WHERE status = 'Active' AND vendor_id = '$esc_vendor' {$date_filter_paid}";
         $paid_row = $this->db->query($paid_sql)->row_array();
         $total_paid = (float) ($paid_row['total_paid'] ?? 0);
+
+        $total_debit_notes = 0;
+        if ($has_notes) {
+            $dn_sql = "SELECT IFNULL(SUM(total_amount), 0) AS total_dn
+                       FROM credit_debit_note_info
+                       WHERE status != 'Delete' AND party_type = 'Supplier' AND note_type = 'Debit' AND supplier_id = '$esc_vendor' {$date_filter_note}";
+            $total_debit_notes = (float) ($this->db->query($dn_sql)->row('total_dn') ?? 0);
+        }
 
         // 4. Total Advance Payments (vendor_advance_payment_info)
         $adv_sql = "SELECT IFNULL(SUM(adv_payment_amt), 0) AS total_advance
@@ -1736,8 +1871,8 @@ class Payment extends CI_Controller
         $adv_row = $this->db->query($adv_sql)->row_array();
         $total_advance = (float) ($adv_row['total_advance'] ?? 0);
 
-        // 5. Current Balance = Opening + Bills - Paid - Advance
-        $current_balance = $signed_opening + $total_bills - $total_paid - $total_advance;
+        // 5. Current Balance = Opening + Bills - Paid - Debit Notes - Advance
+        $current_balance = $signed_opening + $total_bills - $total_paid - $total_debit_notes - $total_advance;
 
         echo json_encode([
             'status' => 'success',
@@ -1770,11 +1905,15 @@ class Payment extends CI_Controller
 
         $date_filter_inv = "";
         $date_filter_rec = "";
+        $date_filter_adv = "";
+        $date_filter_note = "";
 
         if (!empty($payment_date)) {
             $esc_date = $this->db->escape_str($payment_date);
             $date_filter_inv = " AND invoice_date <= '$esc_date'";
             $date_filter_rec = " AND receipt_date <= '$esc_date'";
+            $date_filter_adv = " AND adv_payment_date <= '$esc_date'";
+            $date_filter_note = " AND note_date <= '$esc_date'";
         }
 
         // 1. Opening Balance
@@ -1803,8 +1942,32 @@ class Payment extends CI_Controller
         $rec_row = $this->db->query($rec_sql)->row_array();
         $total_receipts = (float) ($rec_row['total_receipts'] ?? 0);
 
-        // 4. Current Balance = Signed Opening + Invoices - Receipts
-        $current_balance = $signed_opening + $total_invoices - $total_receipts;
+        // 4. Total Advance Payments (customer_advance_payment_info) & Customer Credit/Debit Notes
+        $total_advance = 0;
+        if ($this->db->table_exists('customer_advance_payment_info')) {
+            $adv_sql = "SELECT IFNULL(SUM(adv_payment_amt), 0) AS total_advance
+                            FROM customer_advance_payment_info
+                            WHERE status = 'Active' AND customer_id = '$esc_customer' {$date_filter_adv}";
+            $adv_row = $this->db->query($adv_sql)->row_array();
+            $total_advance = (float) ($adv_row['total_advance'] ?? 0);
+        }
+
+        $total_debit_notes = 0;
+        $total_credit_notes = 0;
+        if ($this->db->table_exists('credit_debit_note_info')) {
+            $dn_sql = "SELECT IFNULL(SUM(total_amount), 0) AS amt
+                       FROM credit_debit_note_info
+                       WHERE status != 'Delete' AND party_type = 'Customer' AND note_type = 'Debit' AND customer_id = '$esc_customer' {$date_filter_note}";
+            $total_debit_notes = (float) ($this->db->query($dn_sql)->row('amt') ?? 0);
+
+            $cn_sql = "SELECT IFNULL(SUM(total_amount), 0) AS amt
+                       FROM credit_debit_note_info
+                       WHERE status != 'Delete' AND party_type = 'Customer' AND note_type = 'Credit' AND customer_id = '$esc_customer' {$date_filter_note}";
+            $total_credit_notes = (float) ($this->db->query($cn_sql)->row('amt') ?? 0);
+        }
+
+        // 5. Current Balance = Signed Opening + Invoices + Debit Notes - Receipts - Advance - Credit Notes
+        $current_balance = $signed_opening + $total_invoices + $total_debit_notes - $total_receipts - $total_advance - $total_credit_notes;
 
         echo json_encode([
             'status' => 'success',
@@ -1812,6 +1975,7 @@ class Payment extends CI_Controller
             'opening_type' => $opening_type,
             'total_invoices' => number_format($total_invoices, 3),
             'total_receipts' => number_format($total_receipts, 3),
+            'total_advance' => number_format($total_advance, 3),
             'current_balance' => number_format($current_balance, 3),
             'is_debit' => ($current_balance >= 0),
         ]);
