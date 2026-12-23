@@ -74,6 +74,12 @@
                         <label>Cash Category</label>
                         <?php echo form_dropdown('srch_cash_category_id', ['' => 'All'] + $cash_categories_opt, set_value('srch_cash_category_id', $srch_cash_category_id ?? ''), 'id="srch_cash_category_id" class="form-control select2"'); ?>
                     </div>
+                    <div class="form-group col-md-3">
+                        <label>Remarks</label>
+                        <input type="text" class="form-control" id="srch_remarks" name="srch_remarks"
+                            value="<?php echo set_value('srch_remarks', $srch_remarks ?? ''); ?>"
+                            placeholder="Search Remarks">
+                    </div>
 
                     <div class="form-group col-md-2 text-left">
                         <br />

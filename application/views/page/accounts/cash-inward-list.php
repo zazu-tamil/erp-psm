@@ -45,7 +45,14 @@
                             placeholder="Search Enquiry No">
                     </div>
 
-                    <div class="form-group col-md-2 text-left">
+                    <div class="form-group col-md-2">
+                        <label>Remarks</label>
+                        <input type="text" class="form-control" id="srch_remarks" name="srch_remarks"
+                            value="<?php echo set_value('srch_remarks', $srch_remarks ?? ''); ?>"
+                            placeholder="Search Remarks">
+                    </div>
+
+                    <div class="form-group col-md-1 text-left">
                         <br />
                         <button class="btn btn-success" name="btn_show" value="Show'"><i class="fa fa-search"></i>
                             Show</button>

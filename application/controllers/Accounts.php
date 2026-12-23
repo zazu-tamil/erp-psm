@@ -584,18 +584,22 @@ class Accounts extends CI_Controller
             $data['srch_from_date'] = $srch_from_date = $this->input->post('srch_from_date');
             $data['srch_to_date'] = $srch_to_date = $this->input->post('srch_to_date');
             $data['srch_enquiry_no'] = $srch_enquiry_no = $this->input->post('srch_enquiry_no');
+            $data['srch_remarks'] = $srch_remarks = $this->input->post('srch_remarks');
             $this->session->set_userdata('srch_from_date', $this->input->post('srch_from_date'));
             $this->session->set_userdata('srch_to_date', $this->input->post('srch_to_date'));
             $this->session->set_userdata('srch_enquiry_no', $this->input->post('srch_enquiry_no'));
+            $this->session->set_userdata('srch_inward_remarks', $srch_remarks);
 
-        } elseif ($this->session->userdata('srch_from_date') || $this->session->userdata('srch_enquiry_no')) {
+        } elseif ($this->session->userdata('srch_from_date') || $this->session->userdata('srch_enquiry_no') || $this->session->userdata('srch_inward_remarks')) {
             $data['srch_from_date'] = $srch_from_date = $this->session->userdata('srch_from_date');
             $data['srch_to_date'] = $srch_to_date = $this->session->userdata('srch_to_date');
             $data['srch_enquiry_no'] = $srch_enquiry_no = $this->session->userdata('srch_enquiry_no');
+            $data['srch_remarks'] = $srch_remarks = $this->session->userdata('srch_inward_remarks');
         } else {
             $data['srch_from_date'] = $srch_from_date = date('Y-m-') . '01';
             $data['srch_to_date'] = $srch_to_date = date('Y-m-d');
             $data['srch_enquiry_no'] = $srch_enquiry_no = '';
+            $data['srch_remarks'] = $srch_remarks = '';
         }
 
         if (!empty($srch_from_date) && !empty($srch_to_date)) {
@@ -604,6 +608,10 @@ class Accounts extends CI_Controller
 
         if (!empty($srch_enquiry_no)) {
             $where .= " and ( concat(ifnull(f.company_code,'') , '/', ifnull(g.company_sno,'') ,  '/' , ifnull(h.customer_code,'') ,  '/' , ifnull(g.customer_sno,''),  '/' , DATE_FORMAT(g.enquiry_date,'%Y') ) like '%" . $this->db->escape_str($srch_enquiry_no) . "%' ) ";
+        }
+
+        if (!empty($srch_remarks)) {
+            $where .= " AND a.remarks LIKE '%" . $this->db->escape_str($srch_remarks) . "%'";
         }
 
 
@@ -1052,6 +1060,7 @@ class Accounts extends CI_Controller
             $data['srch_ac_type'] = $srch_ac_type = $this->input->post('srch_ac_type');
             $data['srch_bank_type'] = $srch_bank_type = $this->input->post('srch_bank_type');
             $data['srch_cash_category_id'] = $srch_cash_category_id = $this->input->post('srch_cash_category_id');
+            $data['srch_remarks'] = $srch_remarks = $this->input->post('srch_remarks');
 
             $this->session->set_userdata('srch_outward_from_date', $srch_from_date);
             $this->session->set_userdata('srch_outward_to_date', $srch_to_date);
@@ -1063,8 +1072,9 @@ class Accounts extends CI_Controller
             $this->session->set_userdata('srch_outward_ac_type', $srch_ac_type);
             $this->session->set_userdata('srch_outward_bank_type', $srch_bank_type);
             $this->session->set_userdata('srch_outward_cash_category_id', $srch_cash_category_id);
+            $this->session->set_userdata('srch_outward_remarks', $srch_remarks);
 
-        } elseif ($this->session->userdata('srch_outward_from_date') || $this->session->userdata('srch_outward_enquiry_no')) {
+        } elseif ($this->session->userdata('srch_outward_from_date') || $this->session->userdata('srch_outward_enquiry_no') || $this->session->userdata('srch_outward_remarks')) {
             $data['srch_from_date'] = $srch_from_date = $this->session->userdata('srch_outward_from_date');
             $data['srch_to_date'] = $srch_to_date = $this->session->userdata('srch_outward_to_date');
             $data['srch_enquiry_no'] = $srch_enquiry_no = $this->session->userdata('srch_outward_enquiry_no');
@@ -1075,6 +1085,7 @@ class Accounts extends CI_Controller
             $data['srch_ac_type'] = $srch_ac_type = $this->session->userdata('srch_outward_ac_type');
             $data['srch_bank_type'] = $srch_bank_type = $this->session->userdata('srch_outward_bank_type');
             $data['srch_cash_category_id'] = $srch_cash_category_id = $this->session->userdata('srch_outward_cash_category_id');
+            $data['srch_remarks'] = $srch_remarks = $this->session->userdata('srch_outward_remarks');
         } else {
             $data['srch_from_date'] = $srch_from_date = date('Y-m-') . '01';
             $data['srch_to_date'] = $srch_to_date = date('Y-m-d');
@@ -1086,6 +1097,7 @@ class Accounts extends CI_Controller
             $data['srch_ac_type'] = $srch_ac_type = '';
             $data['srch_bank_type'] = $srch_bank_type = '';
             $data['srch_cash_category_id'] = $srch_cash_category_id = '';
+            $data['srch_remarks'] = $srch_remarks = '';
         }
 
         if (!empty($srch_from_date) && !empty($srch_to_date)) {
@@ -1094,6 +1106,10 @@ class Accounts extends CI_Controller
 
         if (!empty($srch_enquiry_no)) {
             $where .= " and ( concat(ifnull(f.company_code,'') , '/', ifnull(g.company_sno,'') ,  '/' , ifnull(h.customer_code,'') ,  '/' , ifnull(g.customer_sno,''),  '/' , DATE_FORMAT(g.enquiry_date,'%Y') ) like '%" . $this->db->escape_str($srch_enquiry_no) . "%' ) ";
+        }
+
+        if (!empty($srch_remarks)) {
+            $where .= " AND a.remarks LIKE '%" . $this->db->escape_str($srch_remarks) . "%'";
         }
 
         if (!empty($srch_account_head_id)) {
@@ -5747,15 +5763,34 @@ class Accounts extends CI_Controller
             redirect('contra-entry');
         }
 
-        // Filters
-        $srch_from_date = $this->input->post('srch_from_date') ?: date('Y-m-') . '01';
-        $srch_to_date = $this->input->post('srch_to_date') ?: date('Y-m-d');
+        // Filters (session-persisted so Add/Edit/Delete redirects preserve active filters)
+        if ($this->input->post('srch_from_date') !== null) {
+            $srch_from_date = $this->input->post('srch_from_date');
+            $srch_to_date = $this->input->post('srch_to_date');
+            $srch_remarks = trim((string) ($this->input->post('srch_remarks') ?? ''));
+            $this->session->set_userdata('srch_contra_from_date', $srch_from_date);
+            $this->session->set_userdata('srch_contra_to_date', $srch_to_date);
+            $this->session->set_userdata('srch_contra_remarks', $srch_remarks);
+        } elseif ($this->session->userdata('srch_contra_from_date') !== null || $this->session->userdata('srch_contra_remarks') !== null) {
+            $srch_from_date = $this->session->userdata('srch_contra_from_date') ?: date('Y-m-') . '01';
+            $srch_to_date = $this->session->userdata('srch_contra_to_date') ?: date('Y-m-d');
+            $srch_remarks = trim((string) ($this->session->userdata('srch_contra_remarks') ?? ''));
+        } else {
+            $srch_from_date = date('Y-m-') . '01';
+            $srch_to_date = date('Y-m-d');
+            $srch_remarks = '';
+        }
         $data['srch_from_date'] = $srch_from_date;
         $data['srch_to_date'] = $srch_to_date;
+        $data['srch_remarks'] = $srch_remarks;
 
         $w_ce = "ce.status = 'Active'";
         if ($srch_from_date && $srch_to_date) {
             $w_ce .= " AND ce.entry_date BETWEEN '" . $this->db->escape_str($srch_from_date) . "' AND '" . $this->db->escape_str($srch_to_date) . "'";
+        }
+        if ($srch_remarks !== '') {
+            $esc_rem = $this->db->escape_str($srch_remarks);
+            $w_ce .= " AND (ce.from_remarks LIKE '%{$esc_rem}%' OR ce.to_remarks LIKE '%{$esc_rem}%')";
         }
 
         // Fetch Contra Entries
