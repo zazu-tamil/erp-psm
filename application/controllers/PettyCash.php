@@ -740,6 +740,7 @@ class PettyCash extends CI_Controller
             SELECT * FROM (
                 -- Tender Receipts (Customer Receipts)
                 SELECT 
+                    tr.tender_receipt_id AS record_id,
                     CONVERT('Customer Receipt' USING utf8) AS tr_type, 
                     CONVERT(tr.receipt_no USING utf8) AS ref_no, 
                     tr.receipt_date AS tr_date, 
@@ -759,6 +760,7 @@ class PettyCash extends CI_Controller
 
                 -- Vendor Payments (Supplier Payments)
                 SELECT 
+                    vp.vendor_payment_id AS record_id,
                     CONVERT('Supplier Payment' USING utf8) AS tr_type, 
                     CONVERT(vp.payment_no USING utf8) AS ref_no, 
                     vp.payment_date AS tr_date, 
@@ -778,15 +780,16 @@ class PettyCash extends CI_Controller
 
                 -- Vendor Advance Payments (Supplier Advance Payments)
                 SELECT 
+                    vap.adv_payment_id AS record_id,
                     CONVERT('Supplier Adv Payment' USING utf8) AS tr_type, 
-                    CONVERT('' USING utf8) AS ref_no, 
+                    CONVERT(COALESCE(vap.payment_no, '') USING utf8) AS ref_no, 
                     vap.adv_payment_date AS tr_date, 
                     0 AS amount_in, 
                     vap.adv_payment_amt AS amount_out, 
                     CONVERT(vap.ac_type_opt USING utf8) AS mode, 
                     CONVERT(cc.category_name USING utf8) AS cash_category_name,
                     CONVERT(v.vendor_name USING utf8) AS party_name, 
-                    CONVERT('Advance Payment' USING utf8) AS remarks,
+                    CONVERT(COALESCE(NULLIF(vap.remarks, ''), 'Advance Payment') USING utf8) AS remarks,
                     vap.created_date
                 FROM vendor_advance_payment_info vap
                 LEFT JOIN vendor_info v ON v.vendor_id = vap.vendor_id
@@ -797,6 +800,7 @@ class PettyCash extends CI_Controller
 
                 -- Petty Cash Inward
                 SELECT 
+                    pt.id AS record_id,
                     CONVERT('Petty Cash Inward' USING utf8) AS tr_type, 
                     CONVERT('' USING utf8) AS ref_no, 
                     pt.transaction_date AS tr_date, 
@@ -815,6 +819,7 @@ class PettyCash extends CI_Controller
 
                 -- Petty Cash Outward
                 SELECT 
+                    pt.id AS record_id,
                     CONVERT('Petty Cash Outward' USING utf8) AS tr_type, 
                     CONVERT('' USING utf8) AS ref_no, 
                     pt.transaction_date AS tr_date, 
@@ -833,6 +838,7 @@ class PettyCash extends CI_Controller
 
                 -- Cash Inward Entry
                 SELECT 
+                    cin.cash_inward_id AS record_id,
                     CONVERT('Cash Inward' USING utf8) AS tr_type, 
                     CONVERT(cin.vno USING utf8) AS ref_no, 
                     cin.inward_date AS tr_date, 
@@ -854,6 +860,7 @@ class PettyCash extends CI_Controller
 
                 -- Cash Outward Entry
                 SELECT 
+                    cout.cash_outward_id AS record_id,
                     CONVERT('Cash Outward' USING utf8) AS tr_type, 
                     CONVERT(CONCAT(vt.prefix, cout.vno) USING utf8) AS ref_no, 
                     cout.outward_date AS tr_date, 
@@ -877,8 +884,9 @@ class PettyCash extends CI_Controller
 
                 -- Customer Advance Payments
                 SELECT 
+                    cap.adv_payment_id AS record_id,
                     CONVERT('Customer Advance' USING utf8) AS tr_type, 
-                    CONVERT(CONCAT('CADV-', cap.adv_payment_id) USING utf8) AS ref_no, 
+                    CONVERT(COALESCE(NULLIF(cap.receipt_no, ''), CONCAT('CADV-', cap.adv_payment_id)) USING utf8) AS ref_no, 
                     cap.adv_payment_date AS tr_date, 
                     cap.adv_payment_amt AS amount_in, 
                     0 AS amount_out, 
@@ -896,6 +904,7 @@ class PettyCash extends CI_Controller
 
                 -- Contra Entry Inward (To Cash)
                 SELECT 
+                    ce.contra_entry_id AS record_id,
                     CONVERT('Contra Inward' USING utf8) AS tr_type, 
                     CONVERT('' USING utf8) AS ref_no, 
                     ce.entry_date AS tr_date, 
@@ -916,6 +925,7 @@ class PettyCash extends CI_Controller
 
                 -- Contra Entry Outward (From Cash)
                 SELECT 
+                    ce.contra_entry_id AS record_id,
                     CONVERT('Contra Outward' USING utf8) AS tr_type, 
                     CONVERT('' USING utf8) AS ref_no, 
                     ce.entry_date AS tr_date, 
@@ -953,5 +963,302 @@ class PettyCash extends CI_Controller
         $data['js'] = 'accounts/petty-cash-statement.inc';
 
         $this->load->view('page/accounts/petty-cash-statement', $data);
+    }
+
+    public function get_petty_cash_statement_record_ajax()
+    {
+        if (!$this->session->userdata(SESS_HD . 'logged_in')) {
+            echo json_encode(['status' => false, 'message' => 'Unauthorized']);
+            exit;
+        }
+
+        $tr_type = trim((string) $this->input->post('tr_type'));
+        $record_id = (int) $this->input->post('record_id');
+        if (empty($tr_type) || $record_id <= 0) {
+            echo json_encode(['status' => false, 'message' => 'Invalid record reference.']);
+            exit;
+        }
+
+        $res = null;
+        if ($tr_type === 'Customer Receipt') {
+            $row = $this->db->query("
+                SELECT tr.tender_receipt_id AS record_id, tr.receipt_no AS ref_no, tr.receipt_date AS tr_date,
+                       tr.cash_category_id, tr.amount, tr.remarks, c.customer_name AS party_name
+                FROM tender_receipt_info tr
+                LEFT JOIN customer_info c ON c.customer_id = tr.customer_id
+                WHERE tr.tender_receipt_id = ? AND tr.status = 'Active'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $alloc = (int) $this->db->query("SELECT COUNT(*) AS cnt FROM tender_receipt_invoice_info WHERE tender_receipt_id = ? AND status = 'Active'", [$record_id])->row('cnt');
+                $row['has_bill_allocations'] = ($alloc > 0);
+                $row['full_edit_url'] = site_url('customer-invoice-receipt');
+                $res = $row;
+            }
+        } elseif ($tr_type === 'Supplier Payment') {
+            $row = $this->db->query("
+                SELECT vp.vendor_payment_id AS record_id, vp.payment_no AS ref_no, vp.payment_date AS tr_date,
+                       vp.cash_category_id, vp.amount, vp.remarks, v.vendor_name AS party_name
+                FROM vendor_payment_info vp
+                LEFT JOIN vendor_info v ON v.vendor_id = vp.vendor_id
+                WHERE vp.vendor_payment_id = ? AND vp.status = 'Active'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $alloc = (int) $this->db->query("SELECT COUNT(*) AS cnt FROM vendor_payment_bill_info WHERE vendor_payment_id = ? AND status = 'Active'", [$record_id])->row('cnt');
+                $row['has_bill_allocations'] = ($alloc > 0);
+                $row['full_edit_url'] = site_url('vendor-payment-list');
+                $res = $row;
+            }
+        } elseif ($tr_type === 'Supplier Adv Payment') {
+            $row = $this->db->query("
+                SELECT vap.adv_payment_id AS record_id, vap.payment_no AS ref_no, vap.adv_payment_date AS tr_date,
+                       vap.cash_category_id, vap.adv_payment_amt AS amount, vap.remarks, v.vendor_name AS party_name
+                FROM vendor_advance_payment_info vap
+                LEFT JOIN vendor_info v ON v.vendor_id = vap.vendor_id
+                WHERE vap.adv_payment_id = ? AND vap.status = 'Active'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $row['has_bill_allocations'] = false;
+                $row['full_edit_url'] = site_url('vendor-adv-payment');
+                $res = $row;
+            }
+        } elseif ($tr_type === 'Customer Advance') {
+            $row = $this->db->query("
+                SELECT cap.adv_payment_id AS record_id, cap.receipt_no AS ref_no, cap.adv_payment_date AS tr_date,
+                       cap.cash_category_id, cap.adv_payment_amt AS amount, cap.remarks, c.customer_name AS party_name
+                FROM customer_advance_payment_info cap
+                LEFT JOIN customer_info c ON c.customer_id = cap.customer_id
+                WHERE cap.adv_payment_id = ? AND cap.status = 'Active'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $row['has_bill_allocations'] = false;
+                $row['full_edit_url'] = site_url('customer-adv-payment');
+                $res = $row;
+            }
+        } elseif ($tr_type === 'Cash Inward') {
+            $row = $this->db->query("
+                SELECT cin.cash_inward_id AS record_id, cin.vno AS ref_no, cin.inward_date AS tr_date,
+                       cin.cash_category_id, cin.amount, cin.remarks,
+                       COALESCE(e.sub_account_headlvl3_name, sh.sub_account_head_name, ah.account_head_name) AS party_name
+                FROM cb_cash_inward_info cin
+                LEFT JOIN cb_account_head_info ah ON ah.account_head_id = cin.account_head_id
+                LEFT JOIN cb_sub_account_head_info sh ON sh.sub_account_head_id = cin.sub_account_head_id
+                LEFT JOIN cb_sub_account_head_lvl3_info e ON e.sub_account_headlvl3_id = cin.sub_account_headlvl3_id
+                WHERE cin.cash_inward_id = ? AND cin.status = 'Active'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $row['has_bill_allocations'] = false;
+                $res = $row;
+            }
+        } elseif ($tr_type === 'Cash Outward') {
+            $row = $this->db->query("
+                SELECT cout.cash_outward_id AS record_id, cout.vno AS ref_no, cout.outward_date AS tr_date,
+                       cout.cash_category_id, cout.amount, cout.remarks,
+                       COALESCE(e.sub_account_headlvl3_name, sh.sub_account_head_name, ah.account_head_name) AS party_name
+                FROM cb_cash_outward_info cout
+                LEFT JOIN cb_account_head_info ah ON ah.account_head_id = cout.account_head_id
+                LEFT JOIN cb_sub_account_head_info sh ON sh.sub_account_head_id = cout.sub_account_head_id
+                LEFT JOIN cb_sub_account_head_lvl3_info e ON e.sub_account_headlvl3_id = cout.sub_account_headlvl3_id
+                WHERE cout.cash_outward_id = ? AND cout.status = 'Active'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $row['has_bill_allocations'] = false;
+                $res = $row;
+            }
+        } elseif ($tr_type === 'Petty Cash Inward' || $tr_type === 'Petty Cash Outward') {
+            $row = $this->db->query("
+                SELECT pt.id AS record_id, '' AS ref_no, pt.transaction_date AS tr_date,
+                       pt.cash_category_id, pt.amount, pt.remarks, 'Petty Cash' AS party_name
+                FROM petty_cash_transactions pt
+                WHERE pt.id = ? AND pt.status != 'Deleted'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $row['has_bill_allocations'] = false;
+                $res = $row;
+            }
+        } elseif ($tr_type === 'Contra Inward' || $tr_type === 'Contra Outward') {
+            $is_in = ($tr_type === 'Contra Inward');
+            $row = $this->db->query("
+                SELECT ce.contra_entry_id AS record_id, '' AS ref_no, ce.entry_date AS tr_date,
+                       " . ($is_in ? "ce.to_cash_category_id AS cash_category_id, ce.to_remarks AS remarks" : "ce.from_cash_category_id AS cash_category_id, ce.from_remarks AS remarks") . ",
+                       ce.amount, 'Contra Entry' AS party_name
+                FROM cb_contra_entry_info ce
+                WHERE ce.contra_entry_id = ? AND ce.status = 'Active'
+            ", [$record_id])->row_array();
+            if ($row) {
+                $row['has_bill_allocations'] = false;
+                $res = $row;
+            }
+        }
+
+        if (!$res) {
+            echo json_encode(['status' => false, 'message' => 'Record not found.']);
+            exit;
+        }
+
+        $res['tr_type'] = $tr_type;
+        echo json_encode(['status' => true, 'data' => $res]);
+        exit;
+    }
+
+    public function update_petty_cash_statement_record_ajax()
+    {
+        if (!$this->session->userdata(SESS_HD . 'logged_in')) {
+            echo json_encode(['status' => false, 'message' => 'Unauthorized']);
+            exit;
+        }
+
+        $tr_type = trim((string) $this->input->post('tr_type'));
+        $record_id = (int) $this->input->post('record_id');
+        $ref_no = trim((string) $this->input->post('ref_no'));
+        $tr_date = $this->input->post('tr_date') ? date('Y-m-d', strtotime($this->input->post('tr_date'))) : null;
+        $cash_category_id = $this->input->post('cash_category_id') ? (int) $this->input->post('cash_category_id') : null;
+        $amount = $this->input->post('amount');
+        $remarks = trim((string) $this->input->post('remarks'));
+        $user_id = $this->session->userdata(SESS_HD . 'user_id');
+        $now = date('Y-m-d H:i:s');
+
+        if (empty($tr_type) || $record_id <= 0 || empty($tr_date)) {
+            echo json_encode(['status' => false, 'message' => 'Missing required fields.']);
+            exit;
+        }
+
+        if ($ref_no !== '' && ctype_digit($ref_no)) {
+            $ref_no = str_pad($ref_no, 4, '0', STR_PAD_LEFT);
+        }
+
+        $ok = false;
+        if ($tr_type === 'Customer Receipt') {
+            $upd = [
+                'receipt_date' => $tr_date,
+                'cash_category_id' => $cash_category_id,
+                'remarks' => $remarks,
+                'updated_by' => $user_id,
+                'updated_date' => $now,
+            ];
+            if ($ref_no !== '') {
+                $upd['receipt_no'] = $ref_no;
+            }
+            $alloc = (int) $this->db->query("SELECT COUNT(*) AS cnt FROM tender_receipt_invoice_info WHERE tender_receipt_id = ? AND status = 'Active'", [$record_id])->row('cnt');
+            if ($alloc === 0 && $amount !== null && $amount !== '') {
+                $upd['amount'] = (float) $amount;
+            }
+            $ok = $this->db->where('tender_receipt_id', $record_id)->update('tender_receipt_info', $upd);
+        } elseif ($tr_type === 'Supplier Payment') {
+            $upd = [
+                'payment_date' => $tr_date,
+                'cash_category_id' => $cash_category_id,
+                'remarks' => $remarks,
+                'updated_by' => $user_id,
+                'updated_date' => $now,
+            ];
+            if ($ref_no !== '') {
+                $upd['payment_no'] = $ref_no;
+            }
+            $alloc = (int) $this->db->query("SELECT COUNT(*) AS cnt FROM vendor_payment_bill_info WHERE vendor_payment_id = ? AND status = 'Active'", [$record_id])->row('cnt');
+            if ($alloc === 0 && $amount !== null && $amount !== '') {
+                $upd['amount'] = (float) $amount;
+            }
+            $ok = $this->db->where('vendor_payment_id', $record_id)->update('vendor_payment_info', $upd);
+        } elseif ($tr_type === 'Supplier Adv Payment') {
+            $upd = [
+                'adv_payment_date' => $tr_date,
+                'cash_category_id' => $cash_category_id,
+                'remarks' => $remarks ?: null,
+                'updated_by' => $user_id,
+                'updated_date' => $now,
+            ];
+            if ($ref_no !== '') {
+                $upd['payment_no'] = $ref_no;
+            }
+            if ($amount !== null && $amount !== '') {
+                $upd['adv_payment_amt'] = (float) $amount;
+            }
+            $ok = $this->db->where('adv_payment_id', $record_id)->update('vendor_advance_payment_info', $upd);
+        } elseif ($tr_type === 'Customer Advance') {
+            $upd = [
+                'adv_payment_date' => $tr_date,
+                'cash_category_id' => $cash_category_id,
+                'remarks' => $remarks ?: null,
+                'updated_by' => $user_id,
+                'updated_date' => $now,
+            ];
+            if ($ref_no !== '') {
+                $upd['receipt_no'] = $ref_no;
+            }
+            if ($amount !== null && $amount !== '') {
+                $upd['adv_payment_amt'] = (float) $amount;
+            }
+            $ok = $this->db->where('adv_payment_id', $record_id)->update('customer_advance_payment_info', $upd);
+        } elseif ($tr_type === 'Cash Inward') {
+            $upd = [
+                'inward_date' => $tr_date,
+                'cash_category_id' => $cash_category_id,
+                'remarks' => $remarks,
+                'updated_by' => $user_id,
+                'updated_datetime' => $now,
+            ];
+            if ($ref_no !== '' && ctype_digit($ref_no)) {
+                $upd['vno'] = (int) $ref_no;
+            }
+            if ($amount !== null && $amount !== '') {
+                $upd['amount'] = (float) $amount;
+            }
+            $ok = $this->db->where('cash_inward_id', $record_id)->update('cb_cash_inward_info', $upd);
+        } elseif ($tr_type === 'Cash Outward') {
+            $upd = [
+                'outward_date' => $tr_date,
+                'cash_category_id' => $cash_category_id,
+                'remarks' => $remarks,
+                'updated_by' => $user_id,
+                'updated_datetime' => $now,
+            ];
+            if ($ref_no !== '' && ctype_digit($ref_no)) {
+                $upd['vno'] = (int) $ref_no;
+            }
+            if ($amount !== null && $amount !== '') {
+                $upd['amount'] = (float) $amount;
+            }
+            $ok = $this->db->where('cash_outward_id', $record_id)->update('cb_cash_outward_info', $upd);
+        } elseif ($tr_type === 'Petty Cash Inward' || $tr_type === 'Petty Cash Outward') {
+            $upd = [
+                'transaction_date' => $tr_date,
+                'cash_category_id' => $cash_category_id,
+                'remarks' => $remarks,
+            ];
+            if ($amount !== null && $amount !== '') {
+                $upd['amount'] = (float) $amount;
+            }
+            $ok = $this->db->where('id', $record_id)->update('petty_cash_transactions', $upd);
+        } elseif ($tr_type === 'Contra Inward') {
+            $upd = [
+                'entry_date' => $tr_date,
+                'to_cash_category_id' => $cash_category_id,
+                'to_remarks' => $remarks,
+                'updated_by' => $user_id,
+                'updated_at' => $now,
+            ];
+            if ($amount !== null && $amount !== '') {
+                $upd['amount'] = (float) $amount;
+            }
+            $ok = $this->db->where('contra_entry_id', $record_id)->update('cb_contra_entry_info', $upd);
+        } elseif ($tr_type === 'Contra Outward') {
+            $upd = [
+                'entry_date' => $tr_date,
+                'from_cash_category_id' => $cash_category_id,
+                'from_remarks' => $remarks,
+                'updated_by' => $user_id,
+                'updated_at' => $now,
+            ];
+            if ($amount !== null && $amount !== '') {
+                $upd['amount'] = (float) $amount;
+            }
+            $ok = $this->db->where('contra_entry_id', $record_id)->update('cb_contra_entry_info', $upd);
+        }
+
+        echo json_encode([
+            'status' => (bool) $ok,
+            'message' => $ok ? 'Record updated successfully.' : 'Failed to update record.',
+        ]);
+        exit;
     }
 }

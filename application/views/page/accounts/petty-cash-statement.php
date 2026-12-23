@@ -201,6 +201,7 @@
                         <th class="text-right" style="width: 130px;">Cash In (Inward)</th>
                         <th class="text-right" style="width: 130px;">Cash Out (Outward)</th>
                         <th class="text-right" style="width: 140px;">Running Balance</th>
+                        <th class="text-center no-print" style="width: 60px;">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -220,6 +221,7 @@
                         <td class="text-right text-bold" style="font-size: 14px;">
                             <?php echo number_format($opening_balance, 3); ?>
                         </td>
+                        <td class="no-print"></td>
                     </tr>
 
                     <?php 
@@ -282,13 +284,24 @@
                             <td class="text-right text-bold">
                                 <?php echo number_format($running_balance, 3); ?>
                             </td>
+                            <td class="text-center no-print">
+                                <?php if (!empty($row['record_id'])): ?>
+                                    <button type="button"
+                                            class="btn btn-primary btn-xs btn-edit-pc-stmt"
+                                            data-tr-type="<?php echo htmlspecialchars($row['tr_type']); ?>"
+                                            data-id="<?php echo (int) $row['record_id']; ?>"
+                                            title="Edit <?php echo htmlspecialchars($row['tr_type']); ?>">
+                                        <i class="fa fa-edit"></i>
+                                    </button>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php 
                         } 
                     } else { 
                     ?>
                         <tr>
-                            <td colspan="9" class="text-center text-muted">No transactions found for the selected period and account filter.</td>
+                            <td colspan="10" class="text-center text-muted">No transactions found for the selected period and account filter.</td>
                         </tr>
                     <?php 
                     } 
@@ -300,6 +313,7 @@
                         <td class="text-right text-green"><?php echo number_format($tot_in, 3); ?></td>
                         <td class="text-right text-red"><?php echo number_format($tot_out, 3); ?></td>
                         <td class="text-right">-</td>
+                        <td class="no-print"></td>
                     </tr>
                     <tr class="bg-warning text-bold" style="font-size: 16px; background-color: #fcf8e3 !important;">
                         <td colspan="6" class="text-right">Closing Balance:</td>
@@ -315,11 +329,80 @@
                         <td class="text-right text-bold" style="border-bottom: 3px double #333;">
                             <?php echo number_format($running_balance, 3); ?>
                         </td>
+                        <td class="no-print"></td>
                     </tr>
                 </tfoot>
             </table>
         </div>
     </div>
 </section>
+
+<!-- Petty Cash Statement Record Edit Modal -->
+<div class="modal fade" id="pcStmtEditModal" role="dialog" aria-labelledby="pcStmtEditModalLabel">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="pcStmtEditModalLabel">Edit Cash Transaction</h4>
+            </div>
+            <form id="frmPcStmtEdit">
+                <div class="modal-body">
+                    <input type="hidden" name="tr_type" id="pc_stmt_tr_type">
+                    <input type="hidden" name="record_id" id="pc_stmt_record_id">
+
+                    <div class="alert alert-info" style="padding: 8px 12px; margin-bottom: 15px;">
+                        <strong id="pc_stmt_disp_tr_type">-</strong> &mdash; <span id="pc_stmt_disp_party">-</span>
+                    </div>
+
+                    <div class="row">
+                        <div class="form-group col-md-4">
+                            <label for="pc_stmt_ref_no">Voucher / Receipt No</label>
+                            <input type="text" name="ref_no" id="pc_stmt_ref_no" class="form-control" placeholder="Voucher / Receipt No">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="pc_stmt_tr_date">Date <span class="text-red">*</span></label>
+                            <input type="date" name="tr_date" id="pc_stmt_tr_date" class="form-control" required>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="pc_stmt_amount">Amount</label>
+                            <input type="number" step="0.001" name="amount" id="pc_stmt_amount" class="form-control">
+                            <small id="pc_stmt_amount_note" class="text-muted" style="display:none;">Locked (bill-allocated). Use full edit to re-allocate.</small>
+                        </div>
+
+                        <div class="form-group col-md-12">
+                            <label for="pc_stmt_cash_category_id">Cash Category</label>
+                            <select name="cash_category_id" id="pc_stmt_cash_category_id" class="form-control">
+                                <option value="">Select Cash Category</option>
+                                <?php if (!empty($cash_categories_opt)): ?>
+                                    <?php foreach ($cash_categories_opt as $cat_id => $cat_name): ?>
+                                        <?php if ($cat_id !== ''): ?>
+                                            <option value="<?php echo (int) $cat_id; ?>"><?php echo htmlspecialchars($cat_name); ?></option>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+
+                        <div class="form-group col-md-12">
+                            <label for="pc_stmt_remarks">Remarks</label>
+                            <textarea name="remarks" id="pc_stmt_remarks" class="form-control" rows="2" placeholder="Remarks"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a href="#" id="pc_stmt_full_edit_link" target="_blank" class="btn btn-info pull-left" style="display:none;">
+                        <i class="fa fa-external-link"></i> Open Full Page
+                    </a>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="btnPcStmtSave">
+                        <i class="fa fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <?php include_once(VIEWPATH . '/inc/footer.php'); ?>
