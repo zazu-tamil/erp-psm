@@ -64,6 +64,14 @@
                             placeholder="Search the Our Enquiry No">
                     </div>
 
+                    <div class="form-group col-md-3">
+                        <label for="srch_remarks">Remarks</label>
+                        <input type="text" name="srch_remarks" id="srch_remarks"
+                            class="form-control"
+                            value="<?php echo set_value('srch_remarks', $srch_remarks ?? ''); ?>"
+                            placeholder="Search Remarks">
+                    </div>
+
                     <div class="form-group col-md-3 text-left">
                         <br>
                         <button type="submit" class="btn btn-success"><i class="fa fa-search"></i> Show</button>
@@ -84,6 +92,7 @@
                 <thead>
                     <tr>
                         <th class="text-center">S.No</th>
+                        <th>Invoice Date</th>
                         <th>Sub A/C Head</th>
                         <th>Supplier / Supplier 2</th>
                         <th>Our Enquiry No</th>
@@ -100,7 +109,8 @@
                     foreach ($record_list as $j => $ls) {
                         ?>
                         <tr class="mb-3">
-                            <td class="text-center"><?php echo ($j + 1); ?></td>
+                            <td class="text-center"><?php echo ($j + 1 + ($sno ?? 0)); ?></td>
+                            <td><?php echo !empty($ls['invoice_date']) ? date('d-m-Y', strtotime($ls['invoice_date'])) : '-'; ?></td>
                             <td><?php echo htmlspecialchars($ls['sub_account_head_name'] ?? ''); ?></td>
                             <td>
                                 <?= htmlspecialchars($ls['vendor_name'] ?? '', ENT_QUOTES, 'UTF-8'); ?><br>

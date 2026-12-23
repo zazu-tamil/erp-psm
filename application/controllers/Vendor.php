@@ -5557,6 +5557,19 @@ class Vendor extends CI_Controller
             $where .= " AND get_tender_info(a.tender_enquiry_id) LIKE '%" . $this->db->escape_str($srch_enquiry_no) . "%'";
         }
 
+        // Remarks Filter
+        if ($this->input->post('srch_remarks') !== null) {
+            $data['srch_remarks'] = $srch_remarks = $this->input->post('srch_remarks');
+            $this->session->set_userdata('local_bill_srch_remarks', $srch_remarks);
+        } elseif ($this->session->userdata('local_bill_srch_remarks')) {
+            $data['srch_remarks'] = $srch_remarks = $this->session->userdata('local_bill_srch_remarks');
+        } else {
+            $data['srch_remarks'] = $srch_remarks = '';
+        }
+        if (!empty($srch_remarks)) {
+            $where .= " AND a.remarks LIKE '%" . $this->db->escape_str($srch_remarks) . "%'";
+        }
+
         $this->load->library('pagination');
 
         $this->db->where('a.status != ', 'Delete');
