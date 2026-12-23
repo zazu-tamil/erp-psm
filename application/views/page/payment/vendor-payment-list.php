@@ -66,6 +66,12 @@
                             value="<?php echo set_value('tender_enquiry_id_value_id', $tender_enquiry_id_value_id ?? ''); ?>">
                     </div>
                     <div class="form-group col-md-2">
+                        <label for="srch_voucher_no">Voucher No</label>
+                        <input type="text" name="srch_voucher_no" id="srch_voucher_no" class="form-control"
+                            value="<?php echo set_value('srch_voucher_no', $srch_voucher_no ?? ''); ?>"
+                            placeholder="Search Voucher No">
+                    </div>
+                    <div class="form-group col-md-2">
                         <label for="srch_bill_no">Bill No</label>
                         <input type="text" name="srch_bill_no" id="srch_bill_no" class="form-control"
                             value="<?php echo set_value('srch_bill_no', $srch_bill_no ?? ''); ?>"

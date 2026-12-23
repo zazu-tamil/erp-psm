@@ -1069,6 +1069,20 @@ class Payment extends CI_Controller
             )";
         }
 
+        if ($this->input->post('srch_voucher_no') !== null) {
+            $data['srch_voucher_no'] = $srch_voucher_no = trim((string) $this->input->post('srch_voucher_no'));
+            $this->session->set_userdata('vendor_payment_srch_voucher_no', $srch_voucher_no);
+        } elseif ($this->session->userdata('vendor_payment_srch_voucher_no')) {
+            $data['srch_voucher_no'] = $srch_voucher_no = $this->session->userdata('vendor_payment_srch_voucher_no');
+        } else {
+            $data['srch_voucher_no'] = $srch_voucher_no = '';
+        }
+
+        if (!empty($srch_voucher_no)) {
+            $esc_vno = $this->db->escape_like_str($srch_voucher_no);
+            $where .= " AND (a.payment_no LIKE '%{$esc_vno}%' OR LPAD(CAST(a.payment_no AS UNSIGNED), 4, '0') LIKE '%{$esc_vno}%')";
+        }
+
         if ($this->input->post('srch_bill_no') !== null) {
             $data['srch_bill_no'] = $srch_bill_no = $this->input->post('srch_bill_no');
             $this->session->set_userdata('vendor_payment_srch_bill_no', $srch_bill_no);
