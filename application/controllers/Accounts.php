@@ -493,6 +493,15 @@ class Accounts extends CI_Controller
                 ]
             ]);
         }
+        if (!$this->db->field_exists('cheque_cleared_date', 'cb_cash_inward_info')) {
+            $this->dbforge->add_column('cb_cash_inward_info', [
+                'cheque_cleared_date' => [
+                    'type' => 'DATE',
+                    'null' => TRUE,
+                    'default' => NULL
+                ]
+            ]);
+        }
 
         $data['js'] = 'accounts/cash-inward.inc';
 
@@ -501,7 +510,9 @@ class Accounts extends CI_Controller
             $bank_type = ($ac_type == 'Bank') ? ($this->input->post('bank_type') ?: null) : null;
             $bank_id = ($ac_type == 'Bank') ? ($this->input->post('bank_id') ?: null) : null;
             $cash_category_id = ($ac_type == 'Cash') ? ($this->input->post('cash_category_id') ?: null) : null;
+            $inward_date = $this->input->post('inward_date');
             $cheque_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_date') ?: null) : null;
+            $cheque_cleared_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_cleared_date') ?: $inward_date ?: null) : null;
             $cheque_no = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_no') ?: null) : null;
             $cheque_bank = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_bank') ?: null) : null;
 
@@ -518,9 +529,10 @@ class Accounts extends CI_Controller
                 'bank_id' => $bank_id,
                 'cash_category_id' => $cash_category_id,
                 'cheque_date' => $cheque_date,
+                'cheque_cleared_date' => $cheque_cleared_date,
                 'cheque_no' => $cheque_no,
                 'cheque_bank' => $cheque_bank,
-                'inward_date' => $this->input->post('inward_date'),
+                'inward_date' => $inward_date,
                 'account_head_id' => $this->input->post('account_head_id'),
                 'sub_account_head_id' => $this->input->post('sub_account_head_id'),
                 'sub_account_headlvl3_id' => $this->input->post('sub_account_headlvl3_id'),
@@ -542,7 +554,9 @@ class Accounts extends CI_Controller
             $bank_type = ($ac_type == 'Bank') ? ($this->input->post('bank_type') ?: null) : null;
             $bank_id = ($ac_type == 'Bank') ? ($this->input->post('bank_id') ?: null) : null;
             $cash_category_id = ($ac_type == 'Cash') ? ($this->input->post('cash_category_id') ?: null) : null;
+            $inward_date = $this->input->post('inward_date');
             $cheque_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_date') ?: null) : null;
+            $cheque_cleared_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_cleared_date') ?: $inward_date ?: null) : null;
             $cheque_no = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_no') ?: null) : null;
             $cheque_bank = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_bank') ?: null) : null;
 
@@ -558,9 +572,10 @@ class Accounts extends CI_Controller
                 'bank_id' => $bank_id,
                 'cash_category_id' => $cash_category_id,
                 'cheque_date' => $cheque_date,
+                'cheque_cleared_date' => $cheque_cleared_date,
                 'cheque_no' => $cheque_no,
                 'cheque_bank' => $cheque_bank,
-                'inward_date' => $this->input->post('inward_date'),
+                'inward_date' => $inward_date,
                 'account_head_id' => $this->input->post('account_head_id'),
                 'sub_account_head_id' => $this->input->post('sub_account_head_id'),
                 'sub_account_headlvl3_id' => $this->input->post('sub_account_headlvl3_id'),
@@ -901,6 +916,15 @@ class Accounts extends CI_Controller
                 ]
             ]);
         }
+        if (!$this->db->field_exists('cheque_cleared_date', 'cb_cash_outward_info')) {
+            $this->dbforge->add_column('cb_cash_outward_info', [
+                'cheque_cleared_date' => [
+                    'type' => 'DATE',
+                    'null' => TRUE,
+                    'default' => NULL
+                ]
+            ]);
+        }
 
         $data['js'] = 'accounts/cash-outward.inc';
 
@@ -939,7 +963,9 @@ class Accounts extends CI_Controller
             $bank_type = ($ac_type == 'Bank') ? ($this->input->post('bank_type') ?: null) : null;
             $bank_id = ($ac_type == 'Bank') ? ($this->input->post('bank_id') ?: null) : null;
             $cash_category_id = ($ac_type == 'Cash') ? ($this->input->post('cash_category_id') ?: null) : null;
+            $outward_date = $this->input->post('outward_date');
             $cheque_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_date') ?: null) : null;
+            $cheque_cleared_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_cleared_date') ?: $outward_date ?: null) : null;
             $cheque_no = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_no') ?: null) : null;
             $cheque_bank = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_bank') ?: null) : null;
 
@@ -949,12 +975,13 @@ class Accounts extends CI_Controller
                 'tender_enquiry_id' => $this->input->post('tender_enquiry_id'),
                 'company_id' => $this->input->post('company_id'),
                 'voucher_type_id' => $this->input->post('voucher_type_id'),
-                'outward_date' => $this->input->post('outward_date'),
+                'outward_date' => $outward_date,
                 'ac_type' => $ac_type,
                 'bank_type' => $bank_type,
                 'bank_id' => $bank_id,
                 'cash_category_id' => $cash_category_id,
                 'cheque_date' => $cheque_date,
+                'cheque_cleared_date' => $cheque_cleared_date,
                 'cheque_no' => $cheque_no,
                 'cheque_bank' => $cheque_bank,
                 'account_head_id' => $this->input->post('account_head_id'),
@@ -1008,7 +1035,9 @@ class Accounts extends CI_Controller
             $bank_type = ($ac_type == 'Bank') ? ($this->input->post('bank_type') ?: null) : null;
             $bank_id = ($ac_type == 'Bank') ? ($this->input->post('bank_id') ?: null) : null;
             $cash_category_id = ($ac_type == 'Cash') ? ($this->input->post('cash_category_id') ?: null) : null;
+            $outward_date = $this->input->post('outward_date');
             $cheque_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_date') ?: null) : null;
+            $cheque_cleared_date = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_cleared_date') ?: $outward_date ?: null) : null;
             $cheque_no = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_no') ?: null) : null;
             $cheque_bank = ($ac_type == 'Bank' && in_array($bank_type, ['Cheque', 'Check'])) ? ($this->input->post('cheque_bank') ?: null) : null;
 
@@ -1018,12 +1047,13 @@ class Accounts extends CI_Controller
                 'tender_enquiry_id' => $this->input->post('tender_enquiry_id'),
                 'company_id' => $this->input->post('company_id'),
                 'voucher_type_id' => $this->input->post('voucher_type_id'),
-                'outward_date' => $this->input->post('outward_date'),
+                'outward_date' => $outward_date,
                 'ac_type' => $ac_type,
                 'bank_type' => $bank_type,
                 'bank_id' => $bank_id,
                 'cash_category_id' => $cash_category_id,
                 'cheque_date' => $cheque_date,
+                'cheque_cleared_date' => $cheque_cleared_date,
                 'cheque_no' => $cheque_no,
                 'cheque_bank' => $cheque_bank,
                 'vno' => $this->input->post('vno'),
@@ -4941,9 +4971,9 @@ class Accounts extends CI_Controller
                 UNION ALL
                 SELECT transaction_date AS tr_date, 0 AS amount_in, amount AS amount_out FROM petty_cash_transactions pt WHERE $w_pt AND pt.transaction_type IN ('Outward', 'Cash', 'Expense')
                 UNION ALL
-                SELECT inward_date AS tr_date, amount AS amount_in, 0 AS amount_out FROM cb_cash_inward_info cin WHERE $w_cin
+                SELECT IF(cin.bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cin.cheque_cleared_date, '0000-00-00'), cin.inward_date), cin.inward_date) AS tr_date, amount AS amount_in, 0 AS amount_out FROM cb_cash_inward_info cin WHERE $w_cin
                 UNION ALL
-                SELECT outward_date AS tr_date, 0 AS amount_in, amount AS amount_out FROM cb_cash_outward_info cout WHERE $w_cout
+                SELECT IF(cout.bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cout.cheque_cleared_date, '0000-00-00'), cout.outward_date), cout.outward_date) AS tr_date, 0 AS amount_in, amount AS amount_out FROM cb_cash_outward_info cout WHERE $w_cout
                 UNION ALL
                 SELECT entry_date AS tr_date, amount AS amount_in, 0 AS amount_out FROM cb_contra_entry_info ce WHERE ce.status = 'Active' AND ce.to_ac_type = 'Bank' AND $w_ce_to
                 UNION ALL
@@ -5113,7 +5143,7 @@ class Accounts extends CI_Controller
                     cin.cash_inward_id AS record_id,
                     CONVERT('Cash Inward Entry' USING utf8) AS tr_type, 
                     CONVERT(cin.vno USING utf8) AS ref_no, 
-                    cin.inward_date AS tr_date, 
+                    IF(cin.bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cin.cheque_cleared_date, '0000-00-00'), cin.inward_date), cin.inward_date) AS tr_date, 
                     cin.amount AS amount_in, 
                     0 AS amount_out, 
                     CONVERT(cin.ac_type USING utf8) AS mode, 
@@ -5131,7 +5161,7 @@ class Accounts extends CI_Controller
                 LEFT JOIN cb_sub_account_head_info sh ON sh.sub_account_head_id = cin.sub_account_head_id
                 LEFT JOIN cb_sub_account_head_lvl3_info e ON e.sub_account_headlvl3_id = cin.sub_account_headlvl3_id
                 LEFT JOIN company_bank_info b ON b.bank_id = cin.bank_id
-                WHERE $w_cin AND cin.inward_date BETWEEN '" . $this->db->escape_str($srch_from_date) . "' AND '" . $this->db->escape_str($srch_to_date) . "'
+                WHERE $w_cin AND IF(cin.bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cin.cheque_cleared_date, '0000-00-00'), cin.inward_date), cin.inward_date) BETWEEN '" . $this->db->escape_str($srch_from_date) . "' AND '" . $this->db->escape_str($srch_to_date) . "'
 
                 UNION ALL
 
@@ -5140,7 +5170,7 @@ class Accounts extends CI_Controller
                     cout.cash_outward_id AS record_id,
                     CONVERT('Cash Outward Entry' USING utf8) AS tr_type, 
                     CONVERT(CONCAT(vt.prefix, cout.vno) USING utf8) AS ref_no, 
-                    cout.outward_date AS tr_date, 
+                    IF(cout.bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cout.cheque_cleared_date, '0000-00-00'), cout.outward_date), cout.outward_date) AS tr_date, 
                     0 AS amount_in, 
                     cout.amount AS amount_out, 
                     CONVERT(cout.ac_type USING utf8) AS mode, 
@@ -5159,7 +5189,7 @@ class Accounts extends CI_Controller
                 LEFT JOIN cb_sub_account_head_lvl3_info e ON e.sub_account_headlvl3_id = cout.sub_account_headlvl3_id
                 LEFT JOIN cb_voucher_type_info vt ON vt.voucher_type_id = cout.voucher_type_id
                 LEFT JOIN company_bank_info b ON b.bank_id = cout.bank_id
-                WHERE $w_cout AND cout.outward_date BETWEEN '" . $this->db->escape_str($srch_from_date) . "' AND '" . $this->db->escape_str($srch_to_date) . "'
+                WHERE $w_cout AND IF(cout.bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cout.cheque_cleared_date, '0000-00-00'), cout.outward_date), cout.outward_date) BETWEEN '" . $this->db->escape_str($srch_from_date) . "' AND '" . $this->db->escape_str($srch_to_date) . "'
 
                 UNION ALL
 
@@ -5297,7 +5327,7 @@ class Accounts extends CI_Controller
         } elseif ($tr_type === 'Cash Inward Entry') {
             $row = $this->db->query("
                 SELECT cin.cash_inward_id AS record_id, cin.vno AS ref_no, cin.inward_date AS tr_date,
-                       cin.bank_id, cin.bank_type, cin.cheque_date, cin.cheque_no, cin.cheque_bank,
+                       cin.bank_id, cin.bank_type, cin.cheque_date, cin.cheque_cleared_date, cin.cheque_no, cin.cheque_bank,
                        cin.amount, cin.remarks,
                        COALESCE(e.sub_account_headlvl3_name, sh.sub_account_head_name, ah.account_head_name) AS party_name
                 FROM cb_cash_inward_info cin
@@ -5313,7 +5343,7 @@ class Accounts extends CI_Controller
         } elseif ($tr_type === 'Cash Outward Entry') {
             $row = $this->db->query("
                 SELECT cout.cash_outward_id AS record_id, cout.vno AS ref_no, cout.outward_date AS tr_date,
-                       cout.bank_id, cout.bank_type, cout.cheque_date, cout.cheque_no, cout.cheque_bank,
+                       cout.bank_id, cout.bank_type, cout.cheque_date, cout.cheque_cleared_date, cout.cheque_no, cout.cheque_bank,
                        cout.amount, cout.remarks,
                        COALESCE(e.sub_account_headlvl3_name, sh.sub_account_head_name, ah.account_head_name) AS party_name
                 FROM cb_cash_outward_info cout
@@ -5377,6 +5407,7 @@ class Accounts extends CI_Controller
         $bank_id = $this->input->post('bank_id') ? (int) $this->input->post('bank_id') : null;
         $bank_type = $this->input->post('bank_type') ?: 'Online';
         $cheque_date = ($bank_type === 'Cheque' && $this->input->post('cheque_date')) ? date('Y-m-d', strtotime($this->input->post('cheque_date'))) : null;
+        $cheque_cleared_date = ($bank_type === 'Cheque' && $this->input->post('cheque_cleared_date')) ? date('Y-m-d', strtotime($this->input->post('cheque_cleared_date'))) : ($bank_type === 'Cheque' ? $tr_date : null);
         $cheque_no = ($bank_type === 'Cheque') ? (trim((string) $this->input->post('cheque_no')) ?: null) : null;
         $cheque_bank = ($bank_type === 'Cheque') ? (trim((string) $this->input->post('cheque_bank')) ?: null) : null;
         $amount = $this->input->post('amount');
@@ -5478,6 +5509,7 @@ class Accounts extends CI_Controller
                 'bank_id' => $bank_id,
                 'bank_type' => $bank_type,
                 'cheque_date' => $cheque_date,
+                'cheque_cleared_date' => $cheque_cleared_date,
                 'cheque_no' => $cheque_no,
                 'cheque_bank' => $cheque_bank,
                 'remarks' => $remarks,
@@ -5497,6 +5529,7 @@ class Accounts extends CI_Controller
                 'bank_id' => $bank_id,
                 'bank_type' => $bank_type,
                 'cheque_date' => $cheque_date,
+                'cheque_cleared_date' => $cheque_cleared_date,
                 'cheque_no' => $cheque_no,
                 'cheque_bank' => $cheque_bank,
                 'remarks' => $remarks,

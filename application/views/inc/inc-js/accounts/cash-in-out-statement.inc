@@ -69,6 +69,7 @@ jQuery(function($) {
                 var bType = (d.bank_type && d.bank_type.toLowerCase() === 'cheque') ? 'Cheque' : 'Online';
                 $('input[name="bank_type"][value="' + bType + '"]').prop('checked', true);
                 $('#stmt_cheque_date').val(d.cheque_date && d.cheque_date !== '0000-00-00' ? d.cheque_date : '');
+                $('#stmt_cheque_cleared_date').val(d.cheque_cleared_date && d.cheque_cleared_date !== '0000-00-00' ? d.cheque_cleared_date : (d.tr_date || ''));
                 $('#stmt_cheque_no').val(d.cheque_no || '');
                 $('#stmt_cheque_bank').val(d.cheque_bank || '');
                 toggleStmtCheque(bType);

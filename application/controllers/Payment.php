@@ -2037,7 +2037,7 @@ class Payment extends CI_Controller
                 // 2. Inwards before payment_date
                 $w_tr_exclude = $exclude_receipt_id ? " AND tender_receipt_id != $exclude_receipt_id" : "";
                 $tr_in = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM tender_receipt_info WHERE status = 'Active' AND receipt_mode = 'Bank' AND bank_id = $bank_id AND receipt_date < '$esc_date' $w_tr_exclude")->row('amt');
-                $cin_in = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM cb_cash_inward_info WHERE status = 'Active' AND ac_type = 'Bank' AND bank_id = $bank_id AND inward_date < '$esc_date'")->row('amt');
+                $cin_in = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM cb_cash_inward_info WHERE status = 'Active' AND ac_type = 'Bank' AND bank_id = $bank_id AND IF(bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cheque_cleared_date, '0000-00-00'), inward_date), inward_date) < '$esc_date'")->row('amt');
                 $pt_in = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM petty_cash_transactions WHERE status != 'Deleted' AND ac_type = 'Bank' AND bank_id = $bank_id AND transaction_type IN ('Inward', 'Income') AND transaction_date < '$esc_date'")->row('amt');
                 $contra_in = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM cb_contra_entry_info WHERE status = 'Active' AND to_ac_type = 'Bank' AND to_bank_id = $bank_id AND entry_date < '$esc_date'")->row('amt');
                 $cap_in = 0.0;
@@ -2051,7 +2051,7 @@ class Payment extends CI_Controller
                 $w_vp_exclude = $exclude_payment_id ? " AND vendor_payment_id != $exclude_payment_id" : "";
                 $vp_out = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM vendor_payment_info WHERE status = 'Active' AND payment_mode = 'Bank' AND bank_id = $bank_id AND payment_date < '$esc_date' $w_vp_exclude")->row('amt');
                 $vap_out = (float) $this->db->query("SELECT COALESCE(SUM(adv_payment_amt), 0) AS amt FROM vendor_advance_payment_info WHERE status = 'Active' AND ac_type_opt = 'Bank' AND bank_id = $bank_id AND adv_payment_date < '$esc_date'")->row('amt');
-                $cout_out = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM cb_cash_outward_info WHERE status = 'Active' AND ac_type = 'Bank' AND bank_id = $bank_id AND outward_date < '$esc_date'")->row('amt');
+                $cout_out = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM cb_cash_outward_info WHERE status = 'Active' AND ac_type = 'Bank' AND bank_id = $bank_id AND IF(bank_type IN ('Cheque', 'Check'), COALESCE(NULLIF(cheque_cleared_date, '0000-00-00'), outward_date), outward_date) < '$esc_date'")->row('amt');
                 $pt_out = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM petty_cash_transactions WHERE status != 'Deleted' AND ac_type = 'Bank' AND bank_id = $bank_id AND transaction_type IN ('Outward', 'Cash', 'Expense') AND transaction_date < '$esc_date'")->row('amt');
                 $contra_out = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) AS amt FROM cb_contra_entry_info WHERE status = 'Active' AND from_ac_type = 'Bank' AND from_bank_id = $bank_id AND entry_date < '$esc_date'")->row('amt');
 

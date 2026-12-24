@@ -59,17 +59,20 @@
 					$("#add_modal #bank_div").show();
 					$("#add_modal #bank_id").prop("required", true);
 					$("#add_modal #cheque_details_div").hide();
-					$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank").prop("required", false);
+					$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank, #add_modal #cheque_cleared_date").prop("required", false);
 				} else if (bankType === "Cheque") {
 					$("#add_modal #bank_div").show();
 					$("#add_modal #bank_id").prop("required", true);
 					$("#add_modal #cheque_details_div").show();
-					$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank").prop("required", true);
+					$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank, #add_modal #cheque_cleared_date").prop("required", true);
+					if (!$("#add_modal #cheque_cleared_date").val()) {
+						$("#add_modal #cheque_cleared_date").val($("#add_modal #outward_date").val() || "");
+					}
 				} else {
 					$("#add_modal #bank_div").hide();
 					$("#add_modal #bank_id").val("").trigger("change.select2").prop("required", false);
 					$("#add_modal #cheque_details_div").hide();
-					$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank").prop("required", false);
+					$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank, #add_modal #cheque_cleared_date").prop("required", false);
 				}
 			} else if (acType === "Cash") {
 				$("#add_modal #bank_type_div").hide();
@@ -77,7 +80,7 @@
 				$("#add_modal #bank_div").hide();
 				$("#add_modal #bank_id").val("").trigger("change.select2").prop("required", false);
 				$("#add_modal #cheque_details_div").hide();
-				$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank").val("").prop("required", false);
+				$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank, #add_modal #cheque_cleared_date").val("").prop("required", false);
 
 				$("#add_modal #cash_category_div").show();
 				$("#add_modal #cash_category_id").prop("required", true);
@@ -87,12 +90,19 @@
 				$("#add_modal #bank_div").hide();
 				$("#add_modal #bank_id").val("").trigger("change.select2").prop("required", false);
 				$("#add_modal #cheque_details_div").hide();
-				$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank").val("").prop("required", false);
+				$("#add_modal #cheque_date, #add_modal #cheque_no, #add_modal #cheque_bank, #add_modal #cheque_cleared_date").val("").prop("required", false);
 
 				$("#add_modal #cash_category_div").hide();
 				$("#add_modal #cash_category_id").val("").trigger("change.select2").prop("required", false);
 			}
 		}
+
+		$("#add_modal #outward_date").change(function () {
+			var bankType = $("#add_modal input[name='bank_type']:checked").val();
+			if ($("#add_modal #ac_type").val() === "Bank" && bankType === "Cheque") {
+				$("#add_modal #cheque_cleared_date").val($(this).val());
+			}
+		});
 
 		$("#add_modal #ac_type").change(function () {
 			updateAddBankTypeFields();
@@ -114,17 +124,17 @@
 					$("#edit_modal #edit_bank_div").show();
 					$("#edit_modal #bank_id").prop("required", true);
 					$("#edit_modal #edit_cheque_details_div").hide();
-					$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank").prop("required", false);
+					$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank, #edit_modal #edit_cheque_cleared_date").prop("required", false);
 				} else if (bankType === "Cheque") {
 					$("#edit_modal #edit_bank_div").show();
 					$("#edit_modal #bank_id").prop("required", true);
 					$("#edit_modal #edit_cheque_details_div").show();
-					$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank").prop("required", true);
+					$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank, #edit_modal #edit_cheque_cleared_date").prop("required", true);
 				} else {
 					$("#edit_modal #edit_bank_div").hide();
 					$("#edit_modal #bank_id").val("").trigger("change.select2").prop("required", false);
 					$("#edit_modal #edit_cheque_details_div").hide();
-					$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank").prop("required", false);
+					$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank, #edit_modal #edit_cheque_cleared_date").prop("required", false);
 				}
 			} else if (acType === "Cash") {
 				$("#edit_modal #edit_bank_type_div").hide();
@@ -132,7 +142,7 @@
 				$("#edit_modal #edit_bank_div").hide();
 				$("#edit_modal #bank_id").val("").trigger("change.select2").prop("required", false);
 				$("#edit_modal #edit_cheque_details_div").hide();
-				$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank").val("").prop("required", false);
+				$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank, #edit_modal #edit_cheque_cleared_date").val("").prop("required", false);
 
 				$("#edit_modal #edit_cash_category_div").show();
 				$("#edit_modal #cash_category_id").prop("required", true);
@@ -142,7 +152,7 @@
 				$("#edit_modal #edit_bank_div").hide();
 				$("#edit_modal #bank_id").val("").trigger("change.select2").prop("required", false);
 				$("#edit_modal #edit_cheque_details_div").hide();
-				$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank").val("").prop("required", false);
+				$("#edit_modal #edit_cheque_date, #edit_modal #edit_cheque_no, #edit_modal #edit_cheque_bank, #edit_modal #edit_cheque_cleared_date").val("").prop("required", false);
 
 				$("#edit_modal #edit_cash_category_div").hide();
 				$("#edit_modal #cash_category_id").val("").trigger("change.select2").prop("required", false);
@@ -360,6 +370,7 @@
 					$("#edit_modal #edit_cheque_date").val(d1.cheque_date || "");
 					$("#edit_modal #edit_cheque_no").val(d1.cheque_no || "");
 					$("#edit_modal #edit_cheque_bank").val(d1.cheque_bank || "");
+					$("#edit_modal #edit_cheque_cleared_date").val(d1.cheque_cleared_date && d1.cheque_cleared_date !== "0000-00-00" ? d1.cheque_cleared_date : (d1.outward_date || ""));
 					$("#edit_modal #bank_id").val(d1.bank_id).trigger("change.select2");
 					$("#edit_modal #cash_category_id").val(d1.cash_category_id).trigger("change.select2");
 					updateEditBankTypeFields();

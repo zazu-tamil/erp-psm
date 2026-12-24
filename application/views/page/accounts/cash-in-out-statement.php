@@ -421,15 +421,19 @@
                         <div class="col-md-12" id="stmt_cheque_div" style="display:none;">
                             <div style="background:#fbfbfb; border:1px dashed #3c8dbc; padding:12px; border-radius:4px; margin-bottom:15px;">
                                 <div class="row">
-                                    <div class="form-group col-md-4" style="margin-bottom:0;">
+                                    <div class="form-group col-md-3" style="margin-bottom:0;">
                                         <label for="stmt_cheque_date">Cheque Date</label>
                                         <input type="date" name="cheque_date" id="stmt_cheque_date" class="form-control">
                                     </div>
-                                    <div class="form-group col-md-4" style="margin-bottom:0;">
+                                    <div class="form-group col-md-3" style="margin-bottom:0;">
+                                        <label for="stmt_cheque_cleared_date">Cleared Date</label>
+                                        <input type="date" name="cheque_cleared_date" id="stmt_cheque_cleared_date" class="form-control">
+                                    </div>
+                                    <div class="form-group col-md-3" style="margin-bottom:0;">
                                         <label for="stmt_cheque_no">Cheque No</label>
                                         <input type="text" name="cheque_no" id="stmt_cheque_no" class="form-control" placeholder="Cheque No">
                                     </div>
-                                    <div class="form-group col-md-4" style="margin-bottom:0;">
+                                    <div class="form-group col-md-3" style="margin-bottom:0;">
                                         <label for="stmt_cheque_bank">Cheque Bank</label>
                                         <input type="text" name="cheque_bank" id="stmt_cheque_bank" class="form-control" placeholder="Issuing Bank">
                                     </div>

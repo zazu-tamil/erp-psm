@@ -97,6 +97,7 @@
                                         if (!empty($ls['bank_name'])) $bank_details[] = $ls['bank_name'];
                                         if (!empty($ls['bank_type'])) $bank_details[] = $ls['bank_type'];
                                         if ($ls['bank_type'] == 'Cheque' && !empty($ls['cheque_no'])) $bank_details[] = 'Chq: ' . $ls['cheque_no'];
+                                        if ($ls['bank_type'] == 'Cheque' && !empty($ls['cheque_cleared_date']) && $ls['cheque_cleared_date'] != '0000-00-00') $bank_details[] = 'Cleared: ' . date('d-m-Y', strtotime($ls['cheque_cleared_date']));
                                         if (!empty($bank_details)) $ac_details .= ' (' . implode(' - ', $bank_details) . ')';
                                     } elseif ($ls['ac_type'] == 'Cash' && !empty($ls['category_name'])) {
                                         $ac_details .= ' (' . $ls['category_name'] . ')';
@@ -209,6 +210,15 @@
                                         <div class="form-group col-md-6">
                                             <label>Cheque Bank <span class="text-red">*</span></label>
                                             <input class="form-control" type="text" name="cheque_bank" id="cheque_bank" placeholder="Ex: SBI / NBB / BBK">
+                                        </div>
+                                        <div class="form-group col-md-6">
+                                            <label>Cheque Cleared Date <span class="text-red">*</span></label>
+                                            <div class="input-group date">
+                                                <div class="input-group-addon">
+                                                    <i class="fa fa-calendar"></i>
+                                                </div>
+                                                <input class="form-control" type="date" name="cheque_cleared_date" id="cheque_cleared_date" value="<?php echo date('Y-m-d'); ?>" autocomplete="off">
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="form-group col-md-6">
@@ -328,6 +338,15 @@
                                         <div class="form-group col-md-6">
                                             <label>Cheque Bank <span class="text-red">*</span></label>
                                             <input class="form-control" type="text" name="cheque_bank" id="edit_cheque_bank" placeholder="Ex: SBI / NBB / BBK">
+                                        </div>
+                                        <div class="form-group col-md-6">
+                                            <label>Cheque Cleared Date <span class="text-red">*</span></label>
+                                            <div class="input-group date">
+                                                <div class="input-group-addon">
+                                                    <i class="fa fa-calendar"></i>
+                                                </div>
+                                                <input class="form-control" type="date" name="cheque_cleared_date" id="edit_cheque_cleared_date" autocomplete="off">
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="form-group col-md-6">
