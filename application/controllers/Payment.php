@@ -1258,11 +1258,11 @@ class Payment extends CI_Controller
                         SEPARATOR '<br>'
                     ) AS enquiry_nos
                 FROM vendor_payment_bill_info vpbi
-                LEFT JOIN vendor_purchase_invoice_info vpi ON vpi.vendor_purchase_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Purchase Invoice'
-                LEFT JOIN vendor_purchase_multiple_invoice_info vpmi ON vpmi.vendor_purchase_multiple_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Multiple Purchase Invoice'
-                LEFT JOIN local_purchase_bill_info lpb ON lpb.local_purchase_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Local Bill'
-                LEFT JOIN dp_bill_info dpb ON dpb.dp_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Delivery Bill'
-                LEFT JOIN customs_bill_info cb ON cb.customs_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Customs Bill'
+                LEFT JOIN vendor_purchase_invoice_info vpi ON vpi.vendor_purchase_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Purchase Invoice' AND vpi.status = 'Active'
+                LEFT JOIN vendor_purchase_multiple_invoice_info vpmi ON vpmi.vendor_purchase_multiple_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Multiple Purchase Invoice' AND vpmi.status = 'Active'
+                LEFT JOIN local_purchase_bill_info lpb ON lpb.local_purchase_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Local Bill' AND lpb.status = 'Active'
+                LEFT JOIN dp_bill_info dpb ON dpb.dp_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Delivery Bill' AND dpb.status = 'Active'
+                LEFT JOIN customs_bill_info cb ON cb.customs_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Customs Bill' AND cb.status = 'Active'
                 LEFT JOIN vendor_opening_balance_info vob ON vob.opening_id = vpbi.bill_id AND vpbi.bill_type = 'Opening Balance'
                 WHERE vpbi.status = 'Active'
                 GROUP BY vpbi.vendor_payment_id
@@ -2236,11 +2236,11 @@ class Payment extends CI_Controller
                         SEPARATOR '<br>'
                     ) AS enquiry_nos
                 FROM vendor_payment_bill_info vpbi
-                LEFT JOIN vendor_purchase_invoice_info vpi ON vpi.vendor_purchase_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Purchase Invoice'
-                LEFT JOIN vendor_purchase_multiple_invoice_info vpmi ON vpmi.vendor_purchase_multiple_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Multiple Purchase Invoice'
+                LEFT JOIN vendor_purchase_invoice_info vpi ON vpi.vendor_purchase_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Purchase Invoice' AND vpi.status = 'Active'
+                LEFT JOIN vendor_purchase_multiple_invoice_info vpmi ON vpmi.vendor_purchase_multiple_invoice_id = vpbi.bill_id AND vpbi.bill_type = 'Multiple Purchase Invoice' AND vpmi.status = 'Active'
                 LEFT JOIN vendor_po_info vpo ON vpo.vendor_po_id = vpi.vendor_po_id
                 LEFT JOIN currencies_info curr ON curr.currency_id = vpo.currency_id
-                LEFT JOIN local_purchase_bill_info lpb ON lpb.local_purchase_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Local Bill'
+                LEFT JOIN local_purchase_bill_info lpb ON lpb.local_purchase_bill_id = vpbi.bill_id AND vpbi.bill_type = 'Local Bill' AND lpb.status = 'Active'
                 LEFT JOIN vendor_opening_balance_info vob ON vob.opening_id = vpbi.bill_id AND vpbi.bill_type = 'Opening Balance'
                 WHERE vpbi.status != 'Delete' AND vpbi.status != 'Deleted'
                 GROUP BY vpbi.vendor_payment_id
