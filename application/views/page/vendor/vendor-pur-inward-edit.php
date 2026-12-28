@@ -96,9 +96,9 @@
    
                          
                          <div class="form-group col-md-2">
-                            <label>Inward Number <span style="color:red;">*</span></label>
+                            <label>Inward Number</label>
                             <input type="text" name="inward_no" id="inward_no" class="form-control" placeholder="Enter Inward Number"
-                                value="<?php echo set_value('inward_no', $header['inward_no']); ?>" required="true">
+                                value="<?php echo set_value('inward_no', $header['inward_no']); ?>">
                          </div>
                         <div class="form-group col-md-2">
                             <label>Status</label><br>
